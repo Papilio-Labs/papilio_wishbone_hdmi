@@ -357,7 +357,7 @@ HDMIController(SPIClass* spi, uint8_t csPin, uint8_t spiClk, uint8_t spiMosi, ui
 
 ## License
 
-[Include appropriate license information]
+MIT, see [LICENSE](LICENSE). The archived `dvi_tx` files under `gateware/archive` are Gowin IP and are not covered by it.
 
 ## Support
 
