@@ -161,13 +161,12 @@ module video_top_modular (
 
 ### Papilio Retrocade (`constraints/hdmi_papilio_retrocade.cst`)
 
-Board: Papilio Retrocade (GW2A-18C), FPGA Bank 1 (1.8V)
+Board: Papilio Retrocade (GW2A-18C), LVCMOS33D. One `IO_LOC` per P and N
+port, `IO_PORT` on the P ports only:
 
 ```
-IO_LOC "O_tmds_clk_p"     P6,T6;    IO_PORT ... IO_TYPE=LVCMOS18D
-IO_LOC "O_tmds_data_p[0]" M6,T8;    IO_PORT ... IO_TYPE=LVCMOS18D  (Blue)
-IO_LOC "O_tmds_data_p[1]" T11,P11;  IO_PORT ... IO_TYPE=LVCMOS18D  (Green)
-IO_LOC "O_tmds_data_p[2]" T12,R11;  IO_PORT ... IO_TYPE=LVCMOS18D  (Red)
+CLK : P6 / T6    D0 (Blue) : P8 / T8
+D1 (Green) : T11 / P11    D2 (Red) : R11 / T12      (P / N)
 ```
 
 ## Simulation

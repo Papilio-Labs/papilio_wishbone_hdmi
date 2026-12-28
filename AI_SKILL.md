@@ -229,14 +229,14 @@ wb_video_testpattern u_tp (
 
 | Signal | Pins (p,n) | IO Type |
 |--------|-----------|---------|
-| `O_tmds_clk_p` | P6, T6 | LVCMOS18D |
-| `O_tmds_data_p[0]` (Blue) | M6, T8 | LVCMOS18D |
-| `O_tmds_data_p[1]` (Green) | T11, P11 | LVCMOS18D |
-| `O_tmds_data_p[2]` (Red) | T12, R11 | LVCMOS18D |
+| `O_tmds_clk_p` | P6, T6 | LVCMOS33D |
+| `O_tmds_data_p[0]` (Blue) | P8, T8 | LVCMOS33D |
+| `O_tmds_data_p[1]` (Green) | T11, P11 | LVCMOS33D |
+| `O_tmds_data_p[2]` (Red) | R11, T12 | LVCMOS33D |
 
 Constraint file: `gateware/constraints/hdmi_papilio_retrocade.cst`
 
-**Important:** Bank voltage must be set to 1.8V. Uses LVCMOS18D (1.8V differential).
+**Important:** Uses LVCMOS33D (3.3V differential). Declare one `IO_LOC` for each P and N port and `IO_PORT` on the P ports only; this builds with Gowin EDA and the open-source flow.
 
 ---
 
@@ -266,7 +266,7 @@ Constraint file: `gateware/constraints/hdmi_papilio_retrocade.cst`
 ### No video output
 - Check `I_clk` is 27MHz; the rPLL expects exactly 27MHz
 - Verify TMDS pin assignments match `hdmi_papilio_retrocade.cst`
-- Check bank voltage is set to 1.8V (LVCMOS18D)
+- Check the constraint uses LVCMOS33D and the schematic pairs (D0 is P8/T8, not M6)
 - Run `hdmi status` to confirm firmware is responding
 
 ### Text mode not working
