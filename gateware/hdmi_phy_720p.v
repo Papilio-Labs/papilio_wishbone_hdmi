@@ -15,7 +15,7 @@
 //   - Input: RGB888 pixel data + data enable
 //   - Output: TMDS differential pairs
 //
-// Note: Some Gowin primitives are unavoidable (rPLL, CLKDIV, OSER10, ELVDS_OBUF)
+// Note: Some Gowin primitives are unavoidable (rPLL, CLKDIV, OSER10, ELVDS_OBUF/TLVDS_OBUF)
 // as they are required for clock generation and LVDS output on Gowin FPGAs.
 // However, all logic (TMDS encoding, timing) is open source.
 // ==============================================================================
@@ -272,25 +272,35 @@ OSER10 oser_clk (
 // ==============================================================================
 // LVDS Differential Output Buffers
 // ==============================================================================
-ELVDS_OBUF tmds_clk_obuf (
+// Gowin EDA maps ELVDS_OBUF onto the true-LVDS pins used for HDMI. The
+// open-source flow (Yosys + nextpnr-himbaechel + gowin_pack) refuses that on
+// true-LVDS pins and needs TLVDS_OBUF instead. Yosys predefines `YOSYS`, which
+// Gowin EDA does not, so no project setting is needed.
+`ifdef YOSYS
+`define PAPILIO_LVDS_OBUF TLVDS_OBUF
+`else
+`define PAPILIO_LVDS_OBUF ELVDS_OBUF
+`endif
+
+`PAPILIO_LVDS_OBUF tmds_clk_obuf (
     .I(tmds_clk_serial),
     .O(O_tmds_clk_p),
     .OB(O_tmds_clk_n)
 );
 
-ELVDS_OBUF tmds_d0_obuf (
+`PAPILIO_LVDS_OBUF tmds_d0_obuf (
     .I(tmds_serial[0]),
     .O(O_tmds_data_p[0]),
     .OB(O_tmds_data_n[0])
 );
 
-ELVDS_OBUF tmds_d1_obuf (
+`PAPILIO_LVDS_OBUF tmds_d1_obuf (
     .I(tmds_serial[1]),
     .O(O_tmds_data_p[1]),
     .OB(O_tmds_data_n[1])
 );
 
-ELVDS_OBUF tmds_d2_obuf (
+`PAPILIO_LVDS_OBUF tmds_d2_obuf (
     .I(tmds_serial[2]),
     .O(O_tmds_data_p[2]),
     .OB(O_tmds_data_n[2])
