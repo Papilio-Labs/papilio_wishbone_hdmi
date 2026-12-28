@@ -87,21 +87,19 @@ wb_video_ctrl u_wb_video_ctrl (
 
 ### Pin Constraints (pins.cst)
 
-**For GW2A-18C (Papilio Arcade Board):**
+**For GW2A-18C (Papilio Retrocade):** use
+[`gateware/constraints/hdmi_papilio_retrocade.cst`](gateware/constraints/hdmi_papilio_retrocade.cst):
 ```
-IO_LOC "O_tmds_clk_p" P6,T6;
-IO_PORT "O_tmds_clk_p" IO_TYPE=LVCMOS18D PULL_MODE=NONE DRIVE=8;
-IO_LOC "O_tmds_data_p[0]" M6,T8;
-IO_PORT "O_tmds_data_p[0]" IO_TYPE=LVCMOS18D PULL_MODE=NONE DRIVE=8;
-IO_LOC "O_tmds_data_p[1]" T11,P11;
-IO_PORT "O_tmds_data_p[1]" IO_TYPE=LVCMOS18D PULL_MODE=NONE DRIVE=8;
-IO_LOC "O_tmds_data_p[2]" T12,R11;
-IO_PORT "O_tmds_data_p[2]" IO_TYPE=LVCMOS18D PULL_MODE=NONE DRIVE=8;
+IO_LOC "O_tmds_clk_p" P6;       IO_LOC "O_tmds_clk_n" T6;
+IO_LOC "O_tmds_data_p[0]" P8;   IO_LOC "O_tmds_data_n[0]" T8;
+IO_LOC "O_tmds_data_p[1]" T11;  IO_LOC "O_tmds_data_n[1]" P11;
+IO_LOC "O_tmds_data_p[2]" R11;  IO_LOC "O_tmds_data_n[2]" T12;
+IO_PORT "O_tmds_clk_p" IO_TYPE=LVCMOS33D DRIVE=4;       (same on each _p port)
 ```
 
 **Note:** 
-- Uses LVCMOS18D (1.8V differential) - verify your FPGA bank voltage
-- First pin is positive (_p), second is negative (_n)
+- Uses LVCMOS33D (3.3V differential); previous versions of this file said LVCMOS18D
+- Give each P and N port its own `IO_LOC` and put `IO_PORT` on the P ports only (works with Gowin EDA and the open-source flow)
 - Adjust pin numbers for your specific board
 
 ### Required Gateware Files
@@ -284,7 +282,7 @@ ESP32-S3 (SPI) → Wishbone Bridge → wb_video_ctrl → video_top_wb → DVI_TX
 ## Hardware Requirements
 
 - **FPGA:** Gowin GW2A-18C or compatible
-- **I/O Bank:** 1.8V for LVCMOS18D differential pairs
+- **I/O Bank:** 3.3V (LVCMOS33D differential pairs)
 - **Resources:** ~3000 LUTs, 1 PLL, 1 CLKDIV
 - **External:** HDMI connector with proper differential routing
 
@@ -293,7 +291,7 @@ ESP32-S3 (SPI) → Wishbone Bridge → wb_video_ctrl → video_top_wb → DVI_TX
 **No HDMI output:**
 - Verify DVI IP core (`dvi_tx.v`) is included in project
 - Check pin constraints match top-level port names exactly
-- Ensure LVCMOS18D is supported on your FPGA I/O bank
+- Ensure the constraint uses LVCMOS33D and the schematic pairs
 - Verify 27 MHz clock is present and stable
 
 **Pattern doesn't change:**
