@@ -112,8 +112,10 @@ reg rd_wait;
 wire is_ram_read = wb_valid && !I_wb_we && (I_wb_adr[3:0] == 4'h4);
 
 // ---- RAM port A: one write port (clear OR Wishbone), one address ----
-wire wb_wr      = wb_valid && I_wb_we && !O_wb_ack && !clear_active;
-wire clear_wr   = clear_active && (clear_addr < TEXT_SIZE);
+// No RAM writes while in reset (the RAM itself has no reset, so an
+// interrupted Wishbone write must not reach it)
+wire wb_wr      = !I_wb_rst && wb_valid && I_wb_we && !O_wb_ack && !clear_active;
+wire clear_wr   = !I_wb_rst && clear_active && (clear_addr < TEXT_SIZE);
 wire cur_ok     = (cursor_addr  < TEXT_SIZE);
 wire ptr_ok     = (ram_addr_ptr < TEXT_SIZE);
 

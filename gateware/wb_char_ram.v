@@ -63,7 +63,9 @@ module wb_char_ram (
     wire is_ram_rd  = wb_go && !wb_we_i && adr_is_ram;
 
     // RAM port A: single write port per RAM, single shared address
-    wire wr_go = wb_go && wb_we_i;
+    // No RAM writes while in reset (the RAM itself has no reset, so an
+    // interrupted Wishbone write must not reach it)
+    wire wr_go = rst_n && wb_go && wb_we_i;
     wire char_we = wr_go && ((wb_adr_i[3:0] == 4'h4 && cur_ok) ||
                              (wb_adr_i[3:0] == 4'h8 && ptr_ok));
     wire attr_we = wr_go && ((wb_adr_i[3:0] == 4'h4 && cur_ok) ||
