@@ -59,6 +59,20 @@ TESTBENCH_SOURCES = {
         str(GATEWARE_DIR / "wb_char_ram.v"),
         str(GATEWARE_DIR / "char_ram_8x8.v"),
         str(GATEWARE_DIR / "char_ram_dpb.v"),
+        str(GATEWARE_DIR / "text_ram_dp.v"),
+    ],
+    "tb_wb_char_ram_readback.v": [
+        str(GATEWARE_DIR / "wb_char_ram.v"),
+        str(GATEWARE_DIR / "text_ram_dp.v"),
+    ],
+    "tb_wb_video_framebuffer.v": [
+        str(GATEWARE_DIR / "wb_video_framebuffer.v"),
+        str(GATEWARE_DIR / "framebuffer_ram.v"),
+    ],
+    "tb_wb_video_text.v": [
+        str(GATEWARE_DIR / "wb_video_text.v"),
+        str(GATEWARE_DIR / "text_ram_dp.v"),
+        str(GATEWARE_DIR / "char_ram_8x8.v"),
     ],
 }
 
