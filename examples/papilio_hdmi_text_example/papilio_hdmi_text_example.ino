@@ -6,10 +6,10 @@
 #include <HDMIController.h>
 
 // SPI Pin Configuration for ESP32-S3 (adjust for your board)
-#define SPI_CLK   12   // SCK
-#define SPI_MOSI  11   // MOSI
-#define SPI_MISO  9    // MISO
-#define SPI_CS    10   // CS
+#define SPI_CLK   1   // SCK
+#define SPI_MOSI  2   // MOSI
+#define SPI_MISO  4    // MISO
+#define SPI_CS    3   // CS
 
 // Create HDMI controller instance
 HDMIController hdmi(nullptr, SPI_CS, SPI_CLK, SPI_MOSI, SPI_MISO);
@@ -36,7 +36,7 @@ void setup() {
   hdmi.setCursor(25, 2);
   hdmi.println("==============================");
   hdmi.setCursor(25, 3);
-  hdmi.println("  Papilio Arcade HDMI Demo");
+  hdmi.println("  Papilio RetroCade HDMI Demo");
   hdmi.setCursor(25, 4);
   hdmi.println("==============================");
   
@@ -49,7 +49,7 @@ void setup() {
   
   hdmi.setCursor(7, 9);
   hdmi.setTextColor(HDMI_COLOR_WHITE, HDMI_COLOR_BLACK);
-  hdmi.println("* 80x30 character display");
+  hdmi.println("* 80x26 character display");
   
   hdmi.setCursor(7, 10);
   hdmi.println("* 16 foreground colors");
@@ -90,7 +90,7 @@ void setup() {
   hdmi.setTextColor(HDMI_COLOR_WHITE, HDMI_COLOR_BLACK);
   
   // Show live counter at bottom
-  hdmi.setCursor(5, 26);
+  hdmi.setCursor(5, 23);
   hdmi.setTextColor(HDMI_COLOR_LIGHT_CYAN, HDMI_COLOR_BLACK);
   hdmi.print("Counter: ");
   
@@ -101,7 +101,7 @@ uint32_t counter = 0;
 
 void loop() {
   // Update counter every second
-  hdmi.setCursor(14, 26);
+  hdmi.setCursor(14, 23);
   hdmi.setTextColor(HDMI_COLOR_LIGHT_CYAN, HDMI_COLOR_BLACK);
   
   char buffer[20];
@@ -118,7 +118,7 @@ void loop() {
   // Every 10 seconds, show a different color
   if (counter % 10 == 0) {
     uint8_t color = (counter / 10) % 16;
-    hdmi.setCursor(5, 28);
+    hdmi.setCursor(5, 25);
     hdmi.setTextColor(color, HDMI_COLOR_BLACK);
     hdmi.print("Color changing demo - current color index: ");
     char colorBuf[4];

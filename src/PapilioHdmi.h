@@ -12,7 +12,8 @@
 // Wraps HDMIController to provide the canonical Papilio<Name> entry point.
 //
 // Usage:
-//   PapilioHdmi hdmi(0x0000);   // base address (optional, default 0x0000)
+//   PapilioHdmi hdmi(PAPILIO_HDMI_BASE_ADDR);  // on the shared bus (0x2000)
+//   PapilioHdmi hdmi;                          // legacy: own SPI, device at address 0
 //   hdmi.begin();
 //   hdmi.setPattern(1);          // grid pattern
 //   hdmi.enableTextMode();
@@ -20,9 +21,14 @@
 //
 // For backward compatibility, HDMIController is still available directly.
 
+// Where papilio_hdmi_wb sits on the shared bus (extended tier).
+// The window is 32 KB: 0x2000-0x9FFF. The large tier (SDRAM/DDR, 0x01_0000 and up) is not touched.
+#define PAPILIO_HDMI_BASE_ADDR 0x2000
+
 class PapilioHdmi {
 public:
-    // Construct with optional base address (reserved for future use)
+    // Construct with the bus base address: PAPILIO_HDMI_BASE_ADDR (0x2000) when the gateware
+    // uses papilio_hdmi_wb, or the default 0x0000 for the legacy dedicated-SPI mode.
     // SPI must be initialized before calling begin()
     PapilioHdmi(uint16_t baseAddress = 0x0000);
 
@@ -50,7 +56,7 @@ public:
     // Clear screen and reset cursor to (0, 0)
     void clearScreen();
 
-    // Set cursor position (x: 0-79, y: 0-29)
+    // Set cursor position (x: 0-79, y: 0-25)
     void setCursor(uint8_t x, uint8_t y);
 
     // Set text colors (foreground and background, see HDMI_COLOR_* constants)

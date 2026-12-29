@@ -43,10 +43,6 @@ private:
     static void handleCursor(int argc, char** argv);
     static void handleFb(int argc, char** argv);
 
-    // Tutorial helper: show step, prompt user, optionally execute command
-    static bool tutorialStep(int stepNum, const char* description,
-                             const char* command);
-
     static PapilioHdmiOS* _instance;
 };
 

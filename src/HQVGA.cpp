@@ -2,7 +2,7 @@
  * HQVGA Library for ESP32-S3
  * 
  * Original HQVGA VGA controller by Alvaro Lopes <alvieboy@alvie.com>
- * ESP32-S3 port by Jack Gassett, Gadget Factory
+ * ESP32-S3 port by Jack Gassett
  * 
  * Ported from ZPUINO direct memory access to Wishbone-over-SPI for ESP32-S3
  */
@@ -210,7 +210,7 @@ static const uint8_t font8x8[] PROGMEM = {
 };
 
 VGA_class::VGA_class() 
-	: _spi(nullptr), _ownSpi(false), _cs(10), _clk(12), _mosi(11), _miso(9),
+	: _spi(nullptr), _ownSpi(false), _cs(3), _clk(1), _mosi(2), _miso(4),
 	  _wbBase(HQVGA_WISHBONE_BASE), fg(WHITE), bg(BLACK), 
 	  blitOffset(0), blitw(0), cblit(0) {
 }

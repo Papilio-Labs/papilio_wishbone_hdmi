@@ -2,7 +2,7 @@
  * HQVGA Library for ESP32-S3
  * 
  * Original HQVGA VGA controller by Alvaro Lopes <alvieboy@alvie.com>
- * ESP32-S3 port by Jack Gassett, Gadget Factory
+ * ESP32-S3 port by Jack Gassett
  * 
  * Ported from ZPUINO direct memory access to Wishbone-over-SPI for ESP32-S3
  */
@@ -41,8 +41,8 @@ public:
 	inline unsigned int getVSize() const { return VGA_VSIZE; }
 
 	// Initialize with SPI interface and Wishbone base address
-	void begin(SPIClass* spi = nullptr, uint8_t csPin = 10, 
-	          uint8_t spiClk = 12, uint8_t spiMosi = 11, uint8_t spiMiso = 9,
+	void begin(SPIClass* spi = nullptr, uint8_t csPin = 3,
+	          uint8_t spiClk = 1, uint8_t spiMosi = 2, uint8_t spiMiso = 4,
 	          uint8_t wishboneBase = HQVGA_WISHBONE_BASE);
 
 	// Wait for FPGA to be ready and set framebuffer mode

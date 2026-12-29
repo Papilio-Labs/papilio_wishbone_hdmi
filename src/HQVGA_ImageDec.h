@@ -15,7 +15,7 @@
  *   bitbank2/PNGdec
  *   bitbank2/AnimatedGIF
  * 
- * Hardware: Papilio Arcade board with HDMI output
+ * Hardware: Papilio RetroCade board with HDMI output
  * Display: 160x120 scaled to 720p via FPGA
  */
 

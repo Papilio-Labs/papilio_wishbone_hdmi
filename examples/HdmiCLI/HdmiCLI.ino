@@ -6,12 +6,16 @@
  *   2. Optional CLI interface via PapilioHdmiOS (requires ENABLE_PAPILIO_OS)
  *
  * Hardware:
- *   - Papilio Retrocade (or compatible GW2A-18C board)
- *   - FPGA flashed with video_top_modular.v bitstream
- *   - ESP32 connected to FPGA via SPI
+ *   - Papilio RetroCade (or compatible GW2A-18C board)
+ *   - FPGA design with papilio_hdmi_wb on the extended tier at 0x2000
+ *     (see tests/hw/fpga/src/top.v)
+ *   - ESP32 connected to the FPGA over SPI: GPIO 1 (CLK), 2 (MOSI), 3 (CS), 4 (MISO).
+ *     Never use GPIO 10-13.
  *
- * Build flags for CLI mode:
+ * Build flags for CLI mode (must be a build flag, not a #define in the sketch,
+ * because the library plugin code is compiled separately):
  *   build_flags = -DENABLE_PAPILIO_OS
+ *   lib_deps    = papilio_os (>=0.3.0)
  *
  * CLI commands (when ENABLE_PAPILIO_OS is defined):
  *   hdmi tutorial        - Interactive walkthrough
@@ -31,7 +35,16 @@
  */
 
 #include <Arduino.h>
+#include <SPI.h>
+#include <WishboneSPI.h>
 #include <PapilioHdmi.h>
+
+#define SPI_CLK   1
+#define SPI_MOSI  2
+#define SPI_CS    3
+#define SPI_MISO  4
+
+SPIClass fpgaSPI;
 
 #ifdef ENABLE_PAPILIO_OS
 #include <PapilioOS.h>
@@ -42,7 +55,7 @@
 // Globals
 // ---------------------------------------------------------------------------
 
-PapilioHdmi hdmi;
+PapilioHdmi hdmi(PAPILIO_HDMI_BASE_ADDR);   // extended tier, 0x2000
 
 #ifdef ENABLE_PAPILIO_OS
 PapilioHdmiOS hdmi_os(&hdmi);
@@ -60,10 +73,12 @@ void setup() {
     Serial.println("   Papilio HDMI Example (HdmiCLI)");
     Serial.println("========================================\n");
 
-    // Initialize HDMI controller
+    // SPI link and Wishbone bridge, then the HDMI controller
+    fpgaSPI.begin(SPI_CLK, SPI_MISO, SPI_MOSI, SPI_CS);
+    wishboneInit(&fpgaSPI, SPI_CS);
     if (!hdmi.begin()) {
         Serial.println("Warning: HDMI begin() returned false.");
-        Serial.println("Ensure SPI is initialized and FPGA is ready.");
+        Serial.println("Check that the FPGA design with papilio_hdmi_wb is loaded.");
     }
 
     // Wait for FPGA to be ready (optional; remove if no timeout needed)
@@ -100,7 +115,7 @@ void setup() {
     // Write title line
     hdmi.setTextColor(HDMI_COLOR_YELLOW, HDMI_COLOR_BLUE);
     hdmi.setCursor(0, 0);
-    hdmi.println("  Papilio Retrocade — HDMI Text Mode  ");
+    hdmi.println("  Papilio RetroCade - HDMI Text Mode  ");
 
     // Write info
     hdmi.setTextColor(HDMI_COLOR_WHITE, HDMI_COLOR_BLACK);
@@ -120,7 +135,7 @@ void setup() {
     // Reset to white-on-black for status line
     hdmi.setTextColor(HDMI_COLOR_LIGHT_GREEN, HDMI_COLOR_BLACK);
     hdmi.setCursor(0, 10);
-    hdmi.println("Text mode active. Type 'hdmi help' for CLI commands.");
+    hdmi.println("Text mode active. Type hdmi help.");
 
     Serial.println("\n[Demo] Text mode active.");
 
@@ -144,7 +159,7 @@ void setup() {
 
 void loop() {
 #ifdef ENABLE_PAPILIO_OS
-    PapilioOS.process();
+    PapilioOS.handle();
 #else
     // Without CLI, just cycle through patterns
     static unsigned long lastChange = 0;

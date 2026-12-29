@@ -7,7 +7,7 @@
  * - Pattern 1: Grid (32-pixel spacing for alignment)
  * - Pattern 2: Grayscale Gradient (black to white)
  * 
- * Hardware: Papilio Arcade board with HDMI output
+ * Hardware: Papilio RetroCade board with HDMI output
  * Display: 720p HDMI output from Gowin FPGA
  * 
  * Test patterns are generated entirely in the FPGA at full 720p resolution
@@ -20,13 +20,12 @@
 
 #include <SPI.h>
 #include <WishboneSPI.h>
-#include <PapilioMCP.h>
 
 // SPI Pin Configuration for ESP32-S3
-#define SPI_CLK   12
-#define SPI_MOSI  11
-#define SPI_MISO  9
-#define SPI_CS    10
+#define SPI_CLK   1
+#define SPI_MOSI  2
+#define SPI_MISO  4
+#define SPI_CS    3
 
 // FPGA Register Addresses
 #define VIDEO_MODE_REG      0x0000  // Video mode: 0=Test, 1=Text, 2=Framebuffer
@@ -71,9 +70,6 @@ void setup() {
     Serial.println("Cycles through all FPGA test patterns");
     Serial.println();
     
-    // Initialize MCP debug interface
-    PapilioMCP.begin();
-    
     // Initialize SPI
     fpgaSPI = new SPIClass(HSPI);
     fpgaSPI->begin(SPI_CLK, SPI_MISO, SPI_MOSI, SPI_CS);
@@ -97,14 +93,6 @@ void setup() {
 }
 
 void loop() {
-    // Process MCP debug commands
-    PapilioMCP.update();
-    
-    if (PapilioMCP.isPaused()) {
-        delay(10);
-        return;
-    }
-    
     // Auto-cycle patterns
     unsigned long now = millis();
     if (now - lastSwitch >= PATTERN_DURATION) {
@@ -122,8 +110,6 @@ void loop() {
     }
     lastButtonState = buttonState;
     
-    // Breakpoint for debugging
-    PapilioMCP.breakpoint("main_loop");
     
     delay(50);
 }

@@ -1,0 +1,39 @@
+# Papilio Retrocade Constraint File
+# Module: papilio_wishbone_hdmi (video_top_modular)
+# Board: Papilio Retrocade (GW2A-18C)
+# Pairs as on the schematic and PCB (P,N): CLK P6/T6, D0 P8/T8, D1 T11/P11, D2 R11/T12.
+# Each P and N port has its own location line and the IO type is set on the P ports only: this form builds
+# with Gowin EDA and with the open-source flow (nextpnr rejects two-pin IO_LOC).
+
+# ==============================================================================
+# HDMI TMDS Differential Clock Pair
+# ==============================================================================
+IO_LOC "O_tmds_clk_p" P6;
+IO_LOC "O_tmds_clk_n" T6;
+IO_PORT "O_tmds_clk_p" IO_TYPE=LVCMOS33D DRIVE=4;
+
+# ==============================================================================
+# HDMI TMDS Differential Data Pairs
+# Channel 0 = Blue
+# Channel 1 = Green
+# Channel 2 = Red
+# ==============================================================================
+IO_LOC "O_tmds_data_p[0]" P8;
+IO_LOC "O_tmds_data_n[0]" T8;
+IO_PORT "O_tmds_data_p[0]" IO_TYPE=LVCMOS33D DRIVE=4;
+
+IO_LOC "O_tmds_data_p[1]" T11;
+IO_LOC "O_tmds_data_n[1]" P11;
+IO_PORT "O_tmds_data_p[1]" IO_TYPE=LVCMOS33D DRIVE=4;
+
+IO_LOC "O_tmds_data_p[2]" R11;
+IO_LOC "O_tmds_data_n[2]" T12;
+IO_PORT "O_tmds_data_p[2]" IO_TYPE=LVCMOS33D DRIVE=4;
+
+# ==============================================================================
+# Notes:
+# - LVCMOS33D (3.3V bank, differential). Earlier versions of this file used
+#   LVCMOS18D and M6 for D0 P; D0 P is P8 (M6 is not T8's pair).
+# - The _n ports are driven by the differential output primitive in
+#   hdmi_phy_720p.v (ELVDS_OBUF for Gowin EDA, TLVDS_OBUF for Yosys).
+# ==============================================================================

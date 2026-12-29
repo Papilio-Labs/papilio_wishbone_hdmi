@@ -4,13 +4,11 @@
 #include <Arduino.h>
 #include <SPI.h>
 
-// SPI Wishbone Protocol Commands (guarded — also defined in WishboneSPI.h)
-#ifndef CMD_WRITE
-#define CMD_WRITE 0x01
-#endif
-#ifndef CMD_READ
-#define CMD_READ  0x02
-#endif
+// SPI Wishbone bridge command bytes used in the legacy dedicated-SPI mode (same values as
+// CMD_READ_8 / CMD_WRITE_8 in papilio_wishbone_bus: bit 0 = write, 8-bit, single word)
+#define HDMI_SPI_CMD_READ8   0x00
+#define HDMI_SPI_CMD_WRITE8  0x01
+#define HDMI_SPI_CMD_BURST_WRITE8 0x09
 
 // 8-bit Wishbone Register Addresses - RGB LED (0x8100-0x810F)
 #define REG_LED_GREEN  0x8100
@@ -51,6 +49,10 @@
 #define PATTERN_GRAYSCALE   0x02
 #define PATTERN_TEXT_MODE   0x03
 
+// Text mode size (wb_video_text.v: TEXT_COLS x TEXT_ROWS)
+#define HDMI_TEXT_COLS  80
+#define HDMI_TEXT_ROWS  26
+
 // Framebuffer constants
 #define FB_WIDTH   160
 #define FB_HEIGHT  120
@@ -77,7 +79,7 @@
 class HDMIController {
 public:
   // Dedicated SPI mode (legacy / standalone)
-  HDMIController(SPIClass* spi = nullptr, uint8_t csPin = 10, uint8_t spiClk = 12, uint8_t spiMosi = 11, uint8_t spiMiso = 9);
+  HDMIController(SPIClass* spi = nullptr, uint8_t csPin = 3, uint8_t spiClk = 1, uint8_t spiMosi = 2, uint8_t spiMiso = 4);
 
   // Shared-bus mode: uses global wishboneWrite8/wishboneRead8 with baseAddress offset
   // baseAddress is added to every register address (e.g. 0x2000 for extended tier)
@@ -141,8 +143,6 @@ private:
   uint16_t _baseAddress; // offset added to all addresses in shared-bus mode
   // Burst write: sequential bytes with auto-incrementing address (one SPI transaction)
   void wishboneWriteBurst8(uint16_t address, const uint8_t* data, uint16_t count);
-  void wishboneWrite(uint32_t address, uint32_t data);
-  uint32_t wishboneRead(uint32_t address);
 };
 
 #endif // HDMI_CONTROLLER_H

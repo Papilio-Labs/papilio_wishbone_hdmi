@@ -3,10 +3,10 @@
 #include <HDMIController.h>
 
 // SPI Pin Configuration for ESP32-S3 (adjust for your board)
-#define SPI_CLK   12   // SCK
-#define SPI_MOSI  11   // MOSI
-#define SPI_MISO  9    // MISO
-#define SPI_CS    10   // CS
+#define SPI_CLK   1   // SCK
+#define SPI_MOSI  2   // MOSI
+#define SPI_MISO  4    // MISO
+#define SPI_CS    3   // CS
 
 // HDMI Pattern Modes
 #define PATTERN_COLOR_BARS  0x00

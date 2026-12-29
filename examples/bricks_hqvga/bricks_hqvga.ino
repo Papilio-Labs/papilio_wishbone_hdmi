@@ -5,10 +5,10 @@
   framebuffer display with pixel graphics and collision detection.
   
   Original ZPUino VGA version by Alvaro Lopes
-  HQVGA port by Jack Gassett, Gadget Factory
+  HQVGA port by Jack Gassett
   
   Hardware:
-  - Papilio Arcade board with ESP32-S3 and FPGA
+  - Papilio RetroCade board with ESP32-S3 and FPGA
   - HDMI output (160x120 scaled to 720p)
 */
 
@@ -16,10 +16,10 @@
 #include <HQVGA.h>
 
 // SPI Pin Configuration for ESP32-S3
-#define SPI_CLK   12
-#define SPI_MOSI  11
-#define SPI_MISO  9
-#define SPI_CS    10
+#define SPI_CLK   1
+#define SPI_MOSI  2
+#define SPI_MISO  4
+#define SPI_CS    3
 
 // Screen dimensions
 #define HSIZE 160

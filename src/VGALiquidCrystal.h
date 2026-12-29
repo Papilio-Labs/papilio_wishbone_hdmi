@@ -6,10 +6,10 @@
   display with scrolling support.
   
   Based on the original ZPUino VGALiquidCrystal by Alvaro Lopes
-  Ported to ESP32-S3/HQVGA by Jack Gassett, Gadget Factory
+  Ported to ESP32-S3/HQVGA by Jack Gassett
   
   Hardware:
-  - Papilio Arcade board with ESP32-S3 and FPGA
+  - Papilio RetroCade board with ESP32-S3 and FPGA
   - HDMI output (160x120 scaled to 720p)
 */
 

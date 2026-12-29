@@ -1,6 +1,6 @@
 /**
  * @file lv_conf.h
- * Configuration file for LVGL v8.x on Papilio Arcade HQVGA display
+ * Configuration file for LVGL v8.x on Papilio RetroCade HQVGA display
  * 
  * Copy this file to your project's src/ or include/ folder
  * 

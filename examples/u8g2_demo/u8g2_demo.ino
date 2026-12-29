@@ -1,12 +1,12 @@
 /**
- * U8g2 Demo for Papilio Arcade HQVGA Display
+ * U8g2 Demo for Papilio RetroCade HQVGA Display
  * 
  * Demonstrates U8g2's pixel-perfect bitmap fonts on the 160x120 display.
  * U8g2 fonts look crisp at low resolutions because they're designed
  * as bitmap fonts without anti-aliasing.
  * 
  * Hardware:
- *   - Papilio Arcade board (ESP32-S3 + FPGA)
+ *   - Papilio RetroCade board (ESP32-S3 + FPGA)
  *   - HDMI output (160x120 scaled to 720p)
  * 
  * Required Libraries:
@@ -20,10 +20,10 @@
 #include <HQVGA.h>
 
 // SPI pins for ESP32-S3
-#define SPI_CLK   12
-#define SPI_MISO  9
-#define SPI_MOSI  11
-#define SPI_CS    10
+#define SPI_CLK   1
+#define SPI_MISO  4
+#define SPI_MOSI  2
+#define SPI_CS    3
 
 SPIClass *spi = nullptr;
 
@@ -251,7 +251,7 @@ void demoAnimatedText() {
     
     // Static title
     VGA.setColor(YELLOW);
-    VGA.printtext(20, 10, "Papilio Arcade");
+    VGA.printtext(20, 10, "Papilio RetroCade");
     
     VGA.setColor(WHITE);
     VGA.printtext(35, 30, "ESP32-S3");

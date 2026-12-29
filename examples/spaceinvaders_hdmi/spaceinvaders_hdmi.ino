@@ -10,7 +10,7 @@
   Modified for HDMI by Jack Gassett
   
   Hardware:
-  - Papilio Arcade board with ESP32-S3 and FPGA
+  - Papilio RetroCade board with ESP32-S3 and FPGA
   - HDMI output
 */
 
@@ -19,10 +19,10 @@
 #include <HDMILiquidCrystal.h>
 
 // SPI Pin Configuration for ESP32-S3
-#define SPI_CLK   12
-#define SPI_MOSI  11
-#define SPI_MISO  9
-#define SPI_CS    10
+#define SPI_CLK   1
+#define SPI_MOSI  2
+#define SPI_MISO  4
+#define SPI_CS    3
 
 // Binary notation helpers
 #define B00000 0

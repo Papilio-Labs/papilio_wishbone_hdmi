@@ -7,12 +7,11 @@
  * - Mode 1: Text Mode (80x26 character display with CGA colors)
  * - Mode 2: Framebuffer Mode (160x120 pixel graphics)
  * 
- * Hardware: Papilio Arcade board with HDMI output
+ * Hardware: Papilio RetroCade board with HDMI output
  * Display: 720p HDMI output from Gowin FPGA
  */
 
 #include <HQVGA.h>
-#include <PapilioMCP.h>
 
 // Demo state
 int currentMode = 0;
@@ -27,9 +26,6 @@ void setup() {
     Serial.println("Cycles through all FPGA video output modes");
     Serial.println();
     
-    // Initialize MCP debug interface
-    PapilioMCP.begin();
-    
     // Initialize VGA
     VGA.begin();
     VGA.waitForFPGA();
@@ -39,14 +35,6 @@ void setup() {
 }
 
 void loop() {
-    // Process MCP debug commands
-    PapilioMCP.update();
-    
-    if (PapilioMCP.isPaused()) {
-        delay(10);
-        return;
-    }
-    
     unsigned long now = millis();
     
     if (now - lastSwitch >= MODE_DURATION) {
@@ -78,7 +66,6 @@ void showTestPattern() {
     // The FPGA generates the test pattern automatically
     // No additional drawing needed
     
-    PapilioMCP.breakpoint("test_pattern");
 }
 
 // ============================================================================
@@ -95,7 +82,6 @@ void showTextMode() {
     // The text mode requires direct Wishbone writes to text registers
     // This is a simplified demo - see text_mode_test for full example
     
-    PapilioMCP.breakpoint("text_mode");
 }
 
 // ============================================================================
@@ -111,7 +97,6 @@ void showFramebuffer() {
     // Draw a colorful demo screen
     drawFramebufferDemo();
     
-    PapilioMCP.breakpoint("framebuffer");
 }
 
 void drawFramebufferDemo() {
@@ -160,7 +145,7 @@ void drawFramebufferDemo() {
     VGA.setColor(CYAN);
     VGA.printtext(10, 95, "ESP32-S3 + Gowin FPGA", false);
     VGA.setColor(PURPLE);
-    VGA.printtext(10, 107, "Papilio Arcade", false);
+    VGA.printtext(10, 107, "Papilio RetroCade", false);
 }
 
 void updateFramebufferAnimation() {

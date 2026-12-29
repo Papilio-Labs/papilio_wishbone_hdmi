@@ -25,7 +25,10 @@ bool PapilioHdmi::begin() {
 // ---------------------------------------------------------------------------
 
 void PapilioHdmi::setPattern(uint8_t pattern) {
-    if (_ctrl) _ctrl->setVideoPattern(pattern);
+    if (!_ctrl) return;
+    // Leave text or framebuffer mode first, otherwise the pattern is selected but not shown
+    if (_ctrl->getVideoMode() != VIDEO_MODE_TEST_PATTERN) _ctrl->setVideoMode(VIDEO_MODE_TEST_PATTERN);
+    _ctrl->setVideoPattern(pattern);
 }
 
 uint8_t PapilioHdmi::getPattern() {

@@ -1,5 +1,5 @@
 /*
-  Papilio Arcade HDMI LCD Demo
+  Papilio RetroCade HDMI LCD Demo
   
   Demonstrates LCD-style text display on HDMI output using the HDMILiquidCrystal class.
   This example mimics the classic Arduino LiquidCrystal library but outputs to HDMI.
@@ -10,12 +10,12 @@
   - Compatible with LiquidCrystal API
   
   Hardware:
-  - Papilio Arcade board with ESP32-S3 and FPGA
+  - Papilio RetroCade board with ESP32-S3 and FPGA
   - HDMI output connected to monitor
   
   Created 2025
   by Jack Gassett
-  http://www.gadgetfactory.net
+  https://papilio.works
   
   This example code is in the public domain.
 */
