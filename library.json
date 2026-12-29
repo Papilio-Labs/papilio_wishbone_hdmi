@@ -1,6 +1,6 @@
 {
   "name": "papilio_wishbone_hdmi",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "keywords": [
     "hdmi",
     "video",
@@ -40,7 +40,7 @@
     },
     {
       "name": "papilio_os",
-      "version": ">=0.3.0",
+      "version": ">=0.4.0",
       "optional": true
     }
   ],
