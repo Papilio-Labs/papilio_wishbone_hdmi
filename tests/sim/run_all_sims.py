@@ -46,6 +46,9 @@ GATEWARE_DIR = _lib_root / "gateware"
 
 # Modules under test — add the DUT sources for each testbench
 TESTBENCH_SOURCES = {
+    "tb_font_rom.v": [
+        str(GATEWARE_DIR / "char_ram_8x8.v"),
+    ],
     "tb_wb_video_testpattern.v": [
         str(GATEWARE_DIR / "wb_video_testpattern.v"),
     ],

@@ -8,6 +8,7 @@ check the pixels that come out.
 | `tb_wb_video_testpattern.v` | `wb_video_testpattern.v` | Mode 0: pattern register, colour bars, grid, grayscale ramp |
 | `tb_wb_video_text.v` | `wb_video_text.v` | Mode 1: text characters and cursor |
 | `tb_wb_video_framebuffer.v` | `wb_video_framebuffer.v` | Mode 2: RGB332 pixels scaled 6x |
+| `tb_font_rom.v` | `char_ram_8x8.v` | Every printable ASCII character has a glyph (none is the solid unknown-character block) |
 
 The testbenches of the retired register-block modules are in `archive/` (they need modules in `gateware/archive/`).
 

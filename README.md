@@ -228,6 +228,7 @@ Testbenches, one or more per video mode (they run 720p timing against the real m
 - `tb_wb_video_testpattern.v`: mode 0, colour bars, grid and grayscale ramp on a frame
 - `tb_wb_video_text.v`: mode 1, text and cursor
 - `tb_wb_video_framebuffer.v`: mode 2, RGB332 pixels scaled 6x on a frame
+- `tb_font_rom.v`: every printable ASCII character has a glyph
 
 `run_all_sims.py` needs `papilio_dev_tools` next to this library. To run from the dev tools instead:
 `python run_all_sims.py --libraries papilio_wishbone_hdmi --root <folder that holds the clone>`.
