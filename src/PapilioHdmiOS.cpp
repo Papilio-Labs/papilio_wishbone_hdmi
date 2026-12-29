@@ -44,6 +44,8 @@ void PapilioHdmiOS::registerCommands() {
     PapilioOS.registerCommand("hdmi", "color",    handleColor,    "Set text colors (fg [bg] 0-15): hdmi color 15 0", colorArgs, 2, false);
     PapilioOS.registerCommand("hdmi", "cursor",   handleCursor,   "Set cursor position (x y): hdmi cursor 10 5", cursorArgs, 2, false);
     PapilioOS.registerCommand("hdmi", "fb",       handleFb,       "Framebuffer mode: hdmi fb [clear|pixel|fill|bars]", fbArg, 1, false);
+    // Interactive tutorial: for people only, never listed or run in machine mode (papilio_os 0.4.0)
+    PapilioOS.setHidden("hdmi", "tutorial");
 }
 
 // ===========================================================================
