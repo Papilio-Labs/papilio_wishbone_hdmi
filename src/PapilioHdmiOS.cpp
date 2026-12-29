@@ -1,10 +1,22 @@
 // PapilioHdmiOS.cpp - CLI plugin implementation for papilio_wishbone_hdmi
 
 #include "PapilioHdmiOS.h"
+#include <stdlib.h>
 
 #ifdef ENABLE_PAPILIO_OS
 
 PapilioHdmiOS* PapilioHdmiOS::_instance = nullptr;
+
+// Parse a whole token as a decimal or 0x-hex number and check the range. Rejects "12abc", "" and
+// out-of-range values instead of truncating them to 8 bits.
+static bool parseRange(const char* token, long lo, long hi, long& out) {
+    if (!token || !*token) return false;
+    char* end = nullptr;
+    long v = strtol(token, &end, 0);
+    if (end == token || *end != '\0' || v < lo || v > hi) return false;
+    out = v;
+    return true;
+}
 
 PapilioHdmiOS::PapilioHdmiOS(PapilioHdmi* device) : _device(device) {
     _instance = this;
@@ -140,7 +152,12 @@ void PapilioHdmiOS::handlePattern(int argc, char** argv) {
         return;
     }
 
-    uint8_t pattern = (uint8_t)atoi(argv[1]);
+    long patternArg;
+    if (!parseRange(argv[1], 0, 3, patternArg)) {
+        PapilioOS.out().println("Error: pattern must be 0-3 (3=text mode)");
+        return;
+    }
+    uint8_t pattern = (uint8_t)patternArg;
     PapilioHdmi* hdmi = _instance->_device;
 
     if (pattern == 3) {
@@ -228,13 +245,13 @@ void PapilioHdmiOS::handleColor(int argc, char** argv) {
         return;
     }
 
-    uint8_t fg = (uint8_t)atoi(argv[1]);
-    uint8_t bg = (argc >= 3) ? (uint8_t)atoi(argv[2]) : 0;
-
-    if (fg > 15 || bg > 15) {
+    long fgArg, bgArg = 0;
+    if (!parseRange(argv[1], 0, 15, fgArg) || (argc >= 3 && !parseRange(argv[2], 0, 15, bgArg))) {
         PapilioOS.out().println("Error: color values must be 0-15");
         return;
     }
+    uint8_t fg = (uint8_t)fgArg;
+    uint8_t bg = (uint8_t)bgArg;
 
     _instance->_device->setTextColor(fg, bg);
     PapilioOS.out().printf("Text color set: fg=%d, bg=%d\n", fg, bg);
@@ -255,13 +272,13 @@ void PapilioHdmiOS::handleCursor(int argc, char** argv) {
         return;
     }
 
-    uint8_t x = (uint8_t)atoi(argv[1]);
-    uint8_t y = (uint8_t)atoi(argv[2]);
-
-    if (x > 79 || y > 25) {
+    long xArg, yArg;
+    if (!parseRange(argv[1], 0, 79, xArg) || !parseRange(argv[2], 0, 25, yArg)) {
         PapilioOS.out().println("Error: cursor x must be 0-79, y must be 0-25");
         return;
     }
+    uint8_t x = (uint8_t)xArg;
+    uint8_t y = (uint8_t)yArg;
 
     _instance->_device->setCursor(x, y);
     PapilioOS.out().printf("Cursor set to (%d, %d)\n", x, y);
@@ -299,7 +316,12 @@ void PapilioHdmiOS::handleFb(int argc, char** argv) {
 
     // --- clear [color] ---
     if (strcmp(sub, "clear") == 0) {
-        uint8_t color = (argc >= 3) ? (uint8_t)strtol(argv[2], nullptr, 0) : 0x00;
+        long colorArg = 0;
+        if (argc >= 3 && !parseRange(argv[2], 0, 255, colorArg)) {
+            PapilioOS.out().println("Error: color must be 0-255 (RGB332, e.g. 0xE0)");
+            return;
+        }
+        uint8_t color = (uint8_t)colorArg;
         hdmi->enableFramebuffer();
         PapilioOS.out().printf("Clearing framebuffer with color 0x%02X...", color);
         hdmi->clearFramebuffer(color);
@@ -313,13 +335,16 @@ void PapilioHdmiOS::handleFb(int argc, char** argv) {
             PapilioOS.out().println("Usage: hdmi fb pixel <x> <y> <color>  (x:0-159, y:0-119, color: RGB332 e.g. 0xE0)");
             return;
         }
-        uint8_t x = (uint8_t)atoi(argv[2]);
-        uint8_t y = (uint8_t)atoi(argv[3]);
-        uint8_t c = (uint8_t)strtol(argv[4], nullptr, 0);
-        if (x >= 160 || y >= 120) {
+        long xArg, yArg, cArg;
+        if (!parseRange(argv[2], 0, 159, xArg) || !parseRange(argv[3], 0, 119, yArg)) {
             PapilioOS.out().println("Error: x must be 0-159, y must be 0-119");
             return;
         }
+        if (!parseRange(argv[4], 0, 255, cArg)) {
+            PapilioOS.out().println("Error: color must be 0-255 (RGB332, e.g. 0xE0)");
+            return;
+        }
+        uint8_t x = (uint8_t)xArg, y = (uint8_t)yArg, c = (uint8_t)cArg;
         hdmi->setPixel(x, y, c);
         PapilioOS.out().printf("Pixel (%d,%d) = 0x%02X\n", x, y, c);
         return;
@@ -331,11 +356,17 @@ void PapilioHdmiOS::handleFb(int argc, char** argv) {
             PapilioOS.out().println("Usage: hdmi fb fill <x> <y> <w> <h> <color>  (color: RGB332 e.g. 0x1C)");
             return;
         }
-        uint8_t x = (uint8_t)atoi(argv[2]);
-        uint8_t y = (uint8_t)atoi(argv[3]);
-        uint8_t w = (uint8_t)atoi(argv[4]);
-        uint8_t h = (uint8_t)atoi(argv[5]);
-        uint8_t c = (uint8_t)strtol(argv[6], nullptr, 0);
+        long xArg, yArg, wArg, hArg, cArg;
+        if (!parseRange(argv[2], 0, 159, xArg) || !parseRange(argv[3], 0, 119, yArg) ||
+            !parseRange(argv[4], 0, 160, wArg) || !parseRange(argv[5], 0, 120, hArg)) {
+            PapilioOS.out().println("Error: x 0-159, y 0-119, w 0-160, h 0-120");
+            return;
+        }
+        if (!parseRange(argv[6], 0, 255, cArg)) {
+            PapilioOS.out().println("Error: color must be 0-255 (RGB332, e.g. 0x1C)");
+            return;
+        }
+        uint8_t x = (uint8_t)xArg, y = (uint8_t)yArg, w = (uint8_t)wArg, h = (uint8_t)hArg, c = (uint8_t)cArg;
         PapilioOS.out().printf("Filling rect (%d,%d) %dx%d color 0x%02X...", x, y, w, h, c);
         hdmi->fillRect(x, y, w, h, c);
         PapilioOS.out().println(" done");

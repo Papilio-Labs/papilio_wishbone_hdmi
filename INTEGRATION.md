@@ -14,6 +14,8 @@ HDMI 720p video output for the Papilio RetroCade, controlled from the ESP32 over
 | `0x2000` + `0x0020-0x00FF` | Text mode registers and character RAM |
 | `0x2000` + `0x0100-0x4BFF` | Framebuffer, 160 x 120 RGB332, one byte per pixel |
 
+`papilio_hdmi_wb` enforces the window: a request anywhere else in the extended tier gets an acknowledge and reads 0, and never reaches the video core (so it cannot alias into the framebuffer).
+
 So the window is **0x2000-0x9FFF** (`0x0100-0x4BFF` of it carries the framebuffer; the rest of the 32 KB decode is unused).
 The SDRAM and DDR3 controllers use the *large* tier (`0x01_0000` and up), so they cannot overlap this window.
 Everything from `0xA000` to `0xFFFF` stays free for another extended-tier peripheral behind `pwb_wb_ext_router`
@@ -59,6 +61,12 @@ device at address 0 behind `spi_wb_bridge`. Their default pins are GPIO 3 (CS), 
 The older examples (`gfx_demo`, `bricks_hqvga`, ...) use this mode, so they need a gateware design with
 `video_top_modular` wired straight to the SPI bridge.
 
+**Limitation:** the simple SPI bridge in `papilio_spi_slave` (`spi_wb_bridge`) does single-byte transfers only.
+Framebuffer operations that send a row at a time (`clearFramebuffer()`, `drawColorBars()`, `fillRect()` and the
+`HQVGA` drawing calls) use burst writes, so they do not work through it. Use the shared-bus design
+(`papilio_wishbone_bus`) for the framebuffer, or a dedicated SPI bridge with burst support. Test patterns,
+text mode and single `setPixel()` writes work in either setup.
+
 ### CLI (Papilio OS)
 
 ```ini
@@ -97,7 +105,7 @@ Copy `gateware/constraints/papilio_retrocade.cst` into your project's `fpga/cons
 add library constraint files for you). The design needs a 27 MHz `clk_27mhz` and produces the 74.25 MHz pixel clock
 and 371.25 MHz TMDS bit clock with the PLL (`TMDS_rPLL.v`).
 
-`tests/hw/fpga` is a complete reference design (register block in slot 0 plus HDMI), buildable with the open-source
+`tests/hw/fpga` (project sources in `tests/hw/fpga/fpga/`) is a complete reference design (register block in slot 0 plus HDMI), buildable with the open-source
 flow (`pio run -e fpga_oss`) and with Gowin EDA (`pio run -e fpga_gowin`).
 
 ## Video modes

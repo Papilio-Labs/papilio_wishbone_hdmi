@@ -90,7 +90,7 @@ void setup() {
   hdmi.setTextColor(HDMI_COLOR_WHITE, HDMI_COLOR_BLACK);
   
   // Show live counter at bottom
-  hdmi.setCursor(5, 26);
+  hdmi.setCursor(5, 23);
   hdmi.setTextColor(HDMI_COLOR_LIGHT_CYAN, HDMI_COLOR_BLACK);
   hdmi.print("Counter: ");
   
@@ -101,7 +101,7 @@ uint32_t counter = 0;
 
 void loop() {
   // Update counter every second
-  hdmi.setCursor(14, 26);
+  hdmi.setCursor(14, 23);
   hdmi.setTextColor(HDMI_COLOR_LIGHT_CYAN, HDMI_COLOR_BLACK);
   
   char buffer[20];
@@ -118,7 +118,7 @@ void loop() {
   // Every 10 seconds, show a different color
   if (counter % 10 == 0) {
     uint8_t color = (counter / 10) % 16;
-    hdmi.setCursor(5, 28);
+    hdmi.setCursor(5, 25);
     hdmi.setTextColor(color, HDMI_COLOR_BLACK);
     hdmi.print("Color changing demo - current color index: ");
     char colorBuf[4];

@@ -15,6 +15,8 @@
 //   2. Reset polarity: active-high rst → active-low I_rst_n
 //   3. Data width: 32-bit wb_dat_i/o → 8-bit I/O_wb_dat (lower byte only)
 //   4. Base address: BASE_ADDR is subtracted from wb_adr_i before forwarding
+//   5. Window: only BASE_ADDR .. BASE_ADDR+0x7FFF (32 KB) reaches the core; other addresses
+//      of the extended tier get an ack with data 0
 //
 // Parameters:
 //   BASE_ADDR  – main-bus address of this peripheral (default 0x2000)
@@ -51,11 +53,25 @@ module papilio_hdmi_wb #(
     wire [15:0] local_adr = wb_adr_i - BASE_ADDR;
 
     // -------------------------------------------------------------------------
+    // Window: the peripheral owns 32 KB (BASE_ADDR .. BASE_ADDR + 0x7FFF). EXT_CONNECT hands this
+    // module the whole extended tier, so anything outside the window is answered here (ack, data 0)
+    // and never reaches the video core, where it would alias into the framebuffer.
+    // -------------------------------------------------------------------------
+    wire in_window = (wb_adr_i >= BASE_ADDR) && !local_adr[15];
+    reg  oob_ack;
+    always @(posedge clk) begin
+        if (rst) oob_ack <= 1'b0;
+        else     oob_ack <= wb_cyc_i && wb_stb_i && !in_window && !oob_ack;
+    end
+    wire core_ack;
+    assign wb_ack_o = in_window ? core_ack : oob_ack;
+
+    // -------------------------------------------------------------------------
     // Data: video_top_modular is 8-bit; lower byte only on writes;
     //       zero-extend on reads.
     // -------------------------------------------------------------------------
     wire [7:0] dat_s2m_8;
-    assign wb_dat_o = {24'h000000, dat_s2m_8};
+    assign wb_dat_o = in_window ? {24'h000000, dat_s2m_8} : 32'h00000000;
 
     // -------------------------------------------------------------------------
     // video_top_modular instantiation
@@ -67,9 +83,9 @@ module papilio_hdmi_wb #(
         .I_wb_adr     (local_adr),
         .I_wb_dat     (wb_dat_i[7:0]), // lower byte only
         .I_wb_we      (wb_we_i),
-        .I_wb_stb     (wb_stb_i),
-        .I_wb_cyc     (wb_cyc_i),
-        .O_wb_ack     (wb_ack_o),
+        .I_wb_stb     (wb_stb_i && in_window),
+        .I_wb_cyc     (wb_cyc_i && in_window),
+        .O_wb_ack     (core_ack),
         .O_wb_dat     (dat_s2m_8),
         .O_tmds_clk_p (O_tmds_clk_p),
         .O_tmds_clk_n (O_tmds_clk_n),

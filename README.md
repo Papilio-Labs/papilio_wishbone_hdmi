@@ -213,7 +213,7 @@ See `gateware/README.md` for full file listing, register map, and constraint fil
 | `examples/spaceinvaders_hqvga/` | Space Invaders on HQVGA |
 | `examples/bricks_hqvga/` | Breakout game on HQVGA |
 
-The other examples use `HDMIController` / `HQVGA` in the legacy dedicated-SPI mode (device at address 0, SPI on GPIO 1-4). They need a design with `video_top_modular` wired straight to the SPI bridge.
+The other examples use `HDMIController` / `HQVGA` in the legacy dedicated-SPI mode (device at address 0, SPI on GPIO 1-4). They need a design with `video_top_modular` wired straight to the SPI bridge. The simple SPI bridge does single-byte transfers only, so row-at-a-time framebuffer calls (`clearFramebuffer`, `drawColorBars`, `fillRect`, the `HQVGA` drawing calls) need the shared-bus design or a bridge with burst support; see `INTEGRATION.md`.
 
 ## Testing
 

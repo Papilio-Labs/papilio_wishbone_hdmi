@@ -4,7 +4,8 @@
 //
 // Part 1 checks the registers of all three video modes through the bridge (the framebuffer is write-only, so it is checked by the picture).
 // Part 2 shows each mode for SHOW_MS and prints "SHOW:<name>" so a capture script can grab the screen
-// (tests/hw/capture_modes.py); it then starts over.
+// (tests/hw/capture_modes.py); it then starts over. The esp32_cli build (-DENABLE_PAPILIO_OS) skips part 2
+// and runs the Papilio OS command line instead (hdmi tutorial, hdmi status, ...).
 #include <Arduino.h>
 #include <SPI.h>
 #include <WishboneSPI.h>
@@ -126,6 +127,17 @@ static void showModes() {
   hdmi.fillRect(60, 45, 40, 30, 0xE0);
   delay(SHOW_MS);
 
+  Serial.println("SHOW:framebuffer-window");
+  // The peripheral owns 0x2000-0x9FFF. Writes elsewhere in the extended tier must not reach the
+  // framebuffer: 0xA100 would alias onto pixel (0,0) if they did. Pixel (1,0) is written in the window.
+  hdmi.enableFramebuffer();
+  hdmi.clearFramebuffer(0x00);
+  ::wishboneWrite8(0xA100, 0xFF);
+  ::wishboneWrite8(0xE100, 0xFF);
+  hdmi.setPixel(1, 0, 0xE0);
+  hdmi.fillRect(0, 10, 160, 4, 0x1C);
+  delay(SHOW_MS);
+
   Serial.println("SHOW:framebuffer-full");
   // The whole 160 x 120 area: eight vertical bands, a one pixel white frame on all four edges,
   // and a 6 x 6 square in each corner
@@ -150,9 +162,16 @@ void setup() {
   wishboneInit(&fpgaSPI, SPI_CS);
   hdmi.begin();
   runRegisters();
+#ifdef ENABLE_PAPILIO_OS
+  PapilioOS.begin();      // interactive build: the hdmi commands over serial, no automatic cycle
+#endif
 }
 
 void loop() {
+#ifdef ENABLE_PAPILIO_OS
+  PapilioOS.handle();
+#else
   showModes();
   runRegisters();
+#endif
 }

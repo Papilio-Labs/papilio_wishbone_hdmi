@@ -36,13 +36,15 @@ module tb_wb_video_testpattern;
       @(posedge wb_clk); while(!ack) @(posedge wb_clk); d = rd; cyc<=0; stb<=0; @(posedge wb_clk); end endtask
 
   // One captured line (output pixels with de high, line 100 of the frame)
-  reg [23:0] line [0:1279];
+  reg [23:0] line [0:1279];     // row 100: not a grid row (100 % 32 = 4)
+  reg [23:0] row96 [0:1279];    // row 96: a grid row (96 % 32 = 0), solid red
   integer ox=0, oy=-1; reg ode_d=0, vs_d=0, capture=0;
   always @(posedge pix_clk) begin
     vs_d <= vs; ode_d <= ode;
     if (vs && !vs_d) oy = -1;
     if (ode && !ode_d) begin ox=0; oy=oy+1; end else if (ode) ox=ox+1;
     if (capture && ode && oy==100 && ox<1280) line[ox] = {r,g,b};
+    if (capture && ode && oy==96  && ox<1280) row96[ox] = {r,g,b};
   end
 
   task grab; begin
@@ -52,7 +54,7 @@ module tb_wb_video_testpattern;
   function bar_ok(input integer x, input [23:0] c);
     integer d; begin bar_ok = 1; for (d=-4; d<=4; d=d+1) if (line[x+d] !== c) bar_ok = 0; end endfunction
 
-  integer x, reds; reg [7:0] rb;
+  integer x, off; reg [7:0] rb;
   initial begin
     #200 rst=0; rst_n=1; #1000;
     // Pattern 0: colour bars
@@ -63,15 +65,30 @@ module tb_wb_video_testpattern;
       errors=errors+1; $display("ERROR: colour bars wrong"); end
     // Pattern 1: grid (line 100 is not a grid row, so only the vertical lines are red)
     wr(0, 8'h01); rdreg(0, rb); if (rb !== 8'h01) begin errors=errors+1; $display("ERROR: pattern readback %h", rb); end
-    grab; reds=0; for (x=0;x<1280;x=x+1) if (line[x] === 24'hFF0000) reds=reds+1;
-    if (reds < 40 || reds > 42) begin errors=errors+1; $display("ERROR: grid has %0d red pixels on a line, expected 40-42", reds); end
+    grab;
+    // Row 100: red only in the vertical lines (every 32 pixels, at x = 31, 63, ...), black between. The
+    // output may be one pixel early or late, so find the first red pixel (30..32) and check every column.
+    off = -1; for (x=40; x>=0; x=x-1) if (line[x] === 24'hFF0000) off = x;
+    if (off < 30 || off > 32) begin errors=errors+1; $display("ERROR: first grid line at %0d, expected 30..32", off); end
+    else begin
+      for (x=2; x<1278; x=x+1) begin
+        if (((x-off) % 32) == 0) begin
+          if (line[x] !== 24'hFF0000) begin errors=errors+1; if (errors<8) $display("ERROR: row 100 x=%0d should be red, is %h", x, line[x]); end
+        end else begin
+          if (line[x] !== 24'h000000) begin errors=errors+1; if (errors<8) $display("ERROR: row 100 x=%0d should be black, is %h", x, line[x]); end
+        end
+      end
+      // Row 96 is a horizontal line: red all along
+      for (x=2; x<1278; x=x+1)
+        if (row96[x] !== 24'hFF0000) begin errors=errors+1; if (errors<8) $display("ERROR: row 96 x=%0d should be red, is %h", x, row96[x]); end
+    end
     // Pattern 2: grayscale ramp (x>>2), white after x=1020
     wr(0, 8'h02); rdreg(0, rb); if (rb !== 8'h02) begin errors=errors+1; $display("ERROR: pattern readback %h", rb); end
     grab;
     for (x=8; x<1000; x=x+97)
-      if (line[x][23:16] !== line[x][15:8] || line[x][15:8] !== line[x][7:0] ||
+      if ((^line[x]) === 1'bx || line[x][23:16] !== line[x][15:8] || line[x][15:8] !== line[x][7:0] ||
           line[x][7:0] < (x/4)-1 || line[x][7:0] > (x/4)+1) begin errors=errors+1; $display("ERROR: gray at x=%0d is %h", x, line[x]); end
-    if (line[1200] !== 24'hFFFFFF) begin errors=errors+1; $display("ERROR: gray end is %h", line[1200]); end
+    if ((^line[1200]) === 1'bx || line[1200] !== 24'hFFFFFF) begin errors=errors+1; $display("ERROR: gray end is %h", line[1200]); end
     if (errors==0) $display("tb_wb_video_testpattern: ALL TESTS PASSED"); else $display("tb_wb_video_testpattern: %0d ERRORS", errors);
     $finish;
   end
