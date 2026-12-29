@@ -23,7 +23,7 @@ SPI pins: GPIO 1 (CLK), 2 (MOSI), 3 (CS), 4 (MISO). Do not use GPIO 10-13.
 Open the serial monitor at 115200 baud.
 
 1. Part 1 prints `[PASS]`/`[FAIL]` lines for the mode register, the pattern register, the text cursor registers and
-   framebuffer pixel readback, then `RESULT: PASS` or `RESULT: FAIL`.
+   mode switching out of framebuffer and text mode, then `RESULT: PASS` or `RESULT: FAIL`.
 2. Part 2 prints `SHOW:<mode>` and holds that mode on screen for 7 seconds: bars, grid, grayscale, text, framebuffer.
    `capture_modes.py` waits for each `SHOW:` line and saves a screenshot from OBS (`obsshot.mjs`).
 

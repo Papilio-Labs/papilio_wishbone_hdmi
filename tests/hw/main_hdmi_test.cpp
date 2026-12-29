@@ -2,7 +2,7 @@
 // FPGA: tests/hw/fpga (register block slot 0, HDMI on the extended tier at 0x2000).
 // SPI pins: GPIO 1 (CLK), 2 (MOSI), 3 (CS), 4 (MISO). Never use GPIO 10-13.
 //
-// Part 1 checks the registers of all three video modes through the bridge.
+// Part 1 checks the registers of all three video modes through the bridge (the framebuffer is write-only, so it is checked by the picture).
 // Part 2 shows each mode for SHOW_MS and prints "SHOW:<name>" so a capture script can grab the screen
 // (tests/hw/capture_modes.py); it then starts over.
 #include <Arduino.h>
@@ -36,8 +36,6 @@ static void check(const char* what, uint32_t got, uint32_t want) {
 
 static void runRegisters() {
   gPass = gFail = 0;
-  HDMIController* c = hdmi.controller();
-
   // Mode register and the three modes
   hdmi.setPattern(0);
   check("mode after setPattern", hdmi.getVideoMode(), VIDEO_MODE_TEST_PATTERN);
@@ -67,18 +65,20 @@ static void runRegisters() {
   hdmi.print("AB");
   check("cursor advances", hdmi.getCursorX(), 2);
 
-  // Framebuffer: pixels written through the bridge read back
+  // Framebuffer is write-only on the bus (reads return 0): check the writes do not disturb the mode.
+  // The picture itself is checked by the capture (SHOW:framebuffer).
   hdmi.enableFramebuffer();
   hdmi.clearFramebuffer(0x00);
   hdmi.setPixel(0, 0, 0xE0);
   hdmi.setPixel(159, 119, 0x1C);
-  hdmi.setPixel(80, 60, 0x03);
-  check("fb pixel (0,0)", c->wishboneRead8(FB_BASE_ADDR + 0), 0xE0);
-  check("fb pixel (159,119)", c->wishboneRead8(FB_BASE_ADDR + 119 * 160 + 159), 0x1C);
-  check("fb pixel (80,60)", c->wishboneRead8(FB_BASE_ADDR + 60 * 160 + 80), 0x03);
   hdmi.fillRect(10, 10, 4, 4, 0xFF);
-  check("fb fill inside", c->wishboneRead8(FB_BASE_ADDR + 12 * 160 + 12), 0xFF);
-  check("fb fill outside", c->wishboneRead8(FB_BASE_ADDR + 14 * 160 + 14), 0x00);
+  check("still framebuffer mode after pixel writes", hdmi.getVideoMode(), VIDEO_MODE_FRAMEBUFFER);
+  hdmi.setPattern(2);
+  check("setPattern leaves framebuffer mode", hdmi.getVideoMode(), VIDEO_MODE_TEST_PATTERN);
+  check("pattern after leaving framebuffer", hdmi.getPattern(), 2);
+  hdmi.enableTextMode();
+  hdmi.setPattern(0);
+  check("setPattern leaves text mode", hdmi.getVideoMode(), VIDEO_MODE_TEST_PATTERN);
 
   Serial.printf("papilio_wishbone_hdmi hw: passed=%lu failed=%lu\n", (unsigned long)gPass, (unsigned long)gFail);
   Serial.println(gFail == 0 ? "RESULT: PASS" : "RESULT: FAIL");
