@@ -13,7 +13,7 @@ from pathlib import Path
 
 import serial  # pyserial
 
-MODES = ["test-pattern-bars", "test-pattern-grid", "test-pattern-gray", "text", "framebuffer"]
+MODES = ["test-pattern-bars", "test-pattern-grid", "test-pattern-gray", "text", "text-full", "framebuffer", "framebuffer-full"]
 
 
 def main():

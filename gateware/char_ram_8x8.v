@@ -1,5 +1,5 @@
 // char_ram_8x8.v
-// Character RAM and ROM font for 80x30 text mode (640x480 @ 8x16 chars)
+// Character RAM and ROM font for the 80x26 text mode (8x8 glyphs drawn at 16x16 on 720p)
 // Port for video scan (read-only) and Wishbone interface (read/write)
 
 module char_ram_8x8 (
@@ -169,6 +169,32 @@ module font_rom_8x8 (
             8'h78: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'h00 : (addr[2:0] == 2) ? 8'h66 : (addr[2:0] == 3) ? 8'h3C : (addr[2:0] == 4) ? 8'h18 : (addr[2:0] == 5) ? 8'h3C : (addr[2:0] == 6) ? 8'h66 : 8'h00; // x
             8'h79: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'h00 : (addr[2:0] == 2) ? 8'h66 : (addr[2:0] == 3) ? 8'h66 : (addr[2:0] == 4) ? 8'h66 : (addr[2:0] == 5) ? 8'h3E : (addr[2:0] == 6) ? 8'h0C : 8'h78; // y
             8'h7A: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'h00 : (addr[2:0] == 2) ? 8'h7E : (addr[2:0] == 3) ? 8'h0C : (addr[2:0] == 4) ? 8'h18 : (addr[2:0] == 5) ? 8'h30 : (addr[2:0] == 6) ? 8'h7E : 8'h00; // z
+            8'h22: pixels_comb = (addr[2:0] == 0) ? 8'h6C : (addr[2:0] == 1) ? 8'h6C : (addr[2:0] == 2) ? 8'h24 : (addr[2:0] == 3) ? 8'h00 : (addr[2:0] == 4) ? 8'h00 : (addr[2:0] == 5) ? 8'h00 : (addr[2:0] == 6) ? 8'h00 : 8'h00; // "
+            8'h23: pixels_comb = (addr[2:0] == 0) ? 8'h6C : (addr[2:0] == 1) ? 8'h6C : (addr[2:0] == 2) ? 8'hFE : (addr[2:0] == 3) ? 8'h6C : (addr[2:0] == 4) ? 8'hFE : (addr[2:0] == 5) ? 8'h6C : (addr[2:0] == 6) ? 8'h6C : 8'h00; // #
+            8'h24: pixels_comb = (addr[2:0] == 0) ? 8'h18 : (addr[2:0] == 1) ? 8'h7E : (addr[2:0] == 2) ? 8'hC0 : (addr[2:0] == 3) ? 8'h7C : (addr[2:0] == 4) ? 8'h06 : (addr[2:0] == 5) ? 8'hFC : (addr[2:0] == 6) ? 8'h18 : 8'h00; // $
+            8'h25: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'hC6 : (addr[2:0] == 2) ? 8'hCC : (addr[2:0] == 3) ? 8'h18 : (addr[2:0] == 4) ? 8'h30 : (addr[2:0] == 5) ? 8'h66 : (addr[2:0] == 6) ? 8'hC6 : 8'h00; // %
+            8'h26: pixels_comb = (addr[2:0] == 0) ? 8'h38 : (addr[2:0] == 1) ? 8'h6C : (addr[2:0] == 2) ? 8'h38 : (addr[2:0] == 3) ? 8'h76 : (addr[2:0] == 4) ? 8'hDC : (addr[2:0] == 5) ? 8'hCC : (addr[2:0] == 6) ? 8'h76 : 8'h00; // &
+            8'h27: pixels_comb = (addr[2:0] == 0) ? 8'h18 : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h30 : (addr[2:0] == 3) ? 8'h00 : (addr[2:0] == 4) ? 8'h00 : (addr[2:0] == 5) ? 8'h00 : (addr[2:0] == 6) ? 8'h00 : 8'h00; // '
+            8'h28: pixels_comb = (addr[2:0] == 0) ? 8'h0C : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h30 : (addr[2:0] == 3) ? 8'h30 : (addr[2:0] == 4) ? 8'h30 : (addr[2:0] == 5) ? 8'h18 : (addr[2:0] == 6) ? 8'h0C : 8'h00; // (
+            8'h29: pixels_comb = (addr[2:0] == 0) ? 8'h30 : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h0C : (addr[2:0] == 3) ? 8'h0C : (addr[2:0] == 4) ? 8'h0C : (addr[2:0] == 5) ? 8'h18 : (addr[2:0] == 6) ? 8'h30 : 8'h00; // )
+            8'h2A: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'h66 : (addr[2:0] == 2) ? 8'h3C : (addr[2:0] == 3) ? 8'hFF : (addr[2:0] == 4) ? 8'h3C : (addr[2:0] == 5) ? 8'h66 : (addr[2:0] == 6) ? 8'h00 : 8'h00; // *
+            8'h2B: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h18 : (addr[2:0] == 3) ? 8'h7E : (addr[2:0] == 4) ? 8'h18 : (addr[2:0] == 5) ? 8'h18 : (addr[2:0] == 6) ? 8'h00 : 8'h00; // +
+            8'h2C: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'h00 : (addr[2:0] == 2) ? 8'h00 : (addr[2:0] == 3) ? 8'h00 : (addr[2:0] == 4) ? 8'h00 : (addr[2:0] == 5) ? 8'h18 : (addr[2:0] == 6) ? 8'h18 : 8'h30; // ,
+            8'h3B: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h18 : (addr[2:0] == 3) ? 8'h00 : (addr[2:0] == 4) ? 8'h00 : (addr[2:0] == 5) ? 8'h18 : (addr[2:0] == 6) ? 8'h18 : 8'h30; // ;
+            8'h3C: pixels_comb = (addr[2:0] == 0) ? 8'h0C : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h30 : (addr[2:0] == 3) ? 8'h60 : (addr[2:0] == 4) ? 8'h30 : (addr[2:0] == 5) ? 8'h18 : (addr[2:0] == 6) ? 8'h0C : 8'h00; // <
+            8'h3D: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'h00 : (addr[2:0] == 2) ? 8'h7E : (addr[2:0] == 3) ? 8'h00 : (addr[2:0] == 4) ? 8'h7E : (addr[2:0] == 5) ? 8'h00 : (addr[2:0] == 6) ? 8'h00 : 8'h00; // =
+            8'h3E: pixels_comb = (addr[2:0] == 0) ? 8'h60 : (addr[2:0] == 1) ? 8'h30 : (addr[2:0] == 2) ? 8'h18 : (addr[2:0] == 3) ? 8'h0C : (addr[2:0] == 4) ? 8'h18 : (addr[2:0] == 5) ? 8'h30 : (addr[2:0] == 6) ? 8'h60 : 8'h00; // >
+            8'h3F: pixels_comb = (addr[2:0] == 0) ? 8'h7C : (addr[2:0] == 1) ? 8'hC6 : (addr[2:0] == 2) ? 8'h0C : (addr[2:0] == 3) ? 8'h18 : (addr[2:0] == 4) ? 8'h18 : (addr[2:0] == 5) ? 8'h00 : (addr[2:0] == 6) ? 8'h18 : 8'h00; // ?
+            8'h5B: pixels_comb = (addr[2:0] == 0) ? 8'h3C : (addr[2:0] == 1) ? 8'h30 : (addr[2:0] == 2) ? 8'h30 : (addr[2:0] == 3) ? 8'h30 : (addr[2:0] == 4) ? 8'h30 : (addr[2:0] == 5) ? 8'h30 : (addr[2:0] == 6) ? 8'h3C : 8'h00; // [
+            8'h5C: pixels_comb = (addr[2:0] == 0) ? 8'hC0 : (addr[2:0] == 1) ? 8'h60 : (addr[2:0] == 2) ? 8'h30 : (addr[2:0] == 3) ? 8'h18 : (addr[2:0] == 4) ? 8'h0C : (addr[2:0] == 5) ? 8'h06 : (addr[2:0] == 6) ? 8'h02 : 8'h00; // \
+            8'h5D: pixels_comb = (addr[2:0] == 0) ? 8'h3C : (addr[2:0] == 1) ? 8'h0C : (addr[2:0] == 2) ? 8'h0C : (addr[2:0] == 3) ? 8'h0C : (addr[2:0] == 4) ? 8'h0C : (addr[2:0] == 5) ? 8'h0C : (addr[2:0] == 6) ? 8'h3C : 8'h00; // ]
+            8'h5E: pixels_comb = (addr[2:0] == 0) ? 8'h10 : (addr[2:0] == 1) ? 8'h38 : (addr[2:0] == 2) ? 8'h6C : (addr[2:0] == 3) ? 8'hC6 : (addr[2:0] == 4) ? 8'h00 : (addr[2:0] == 5) ? 8'h00 : (addr[2:0] == 6) ? 8'h00 : 8'h00; // ^
+            8'h5F: pixels_comb = (addr[2:0] == 0) ? 8'h00 : (addr[2:0] == 1) ? 8'h00 : (addr[2:0] == 2) ? 8'h00 : (addr[2:0] == 3) ? 8'h00 : (addr[2:0] == 4) ? 8'h00 : (addr[2:0] == 5) ? 8'h00 : (addr[2:0] == 6) ? 8'h00 : 8'hFE; // _
+            8'h60: pixels_comb = (addr[2:0] == 0) ? 8'h18 : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h0C : (addr[2:0] == 3) ? 8'h00 : (addr[2:0] == 4) ? 8'h00 : (addr[2:0] == 5) ? 8'h00 : (addr[2:0] == 6) ? 8'h00 : 8'h00; // `
+            8'h7B: pixels_comb = (addr[2:0] == 0) ? 8'h0E : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h18 : (addr[2:0] == 3) ? 8'h70 : (addr[2:0] == 4) ? 8'h18 : (addr[2:0] == 5) ? 8'h18 : (addr[2:0] == 6) ? 8'h0E : 8'h00; // {
+            8'h7C: pixels_comb = (addr[2:0] == 0) ? 8'h18 : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h18 : (addr[2:0] == 3) ? 8'h18 : (addr[2:0] == 4) ? 8'h18 : (addr[2:0] == 5) ? 8'h18 : (addr[2:0] == 6) ? 8'h18 : 8'h00; // |
+            8'h7D: pixels_comb = (addr[2:0] == 0) ? 8'h70 : (addr[2:0] == 1) ? 8'h18 : (addr[2:0] == 2) ? 8'h18 : (addr[2:0] == 3) ? 8'h0E : (addr[2:0] == 4) ? 8'h18 : (addr[2:0] == 5) ? 8'h18 : (addr[2:0] == 6) ? 8'h70 : 8'h00; // }
+            8'h7E: pixels_comb = (addr[2:0] == 0) ? 8'h76 : (addr[2:0] == 1) ? 8'hDC : (addr[2:0] == 2) ? 8'h00 : (addr[2:0] == 3) ? 8'h00 : (addr[2:0] == 4) ? 8'h00 : (addr[2:0] == 5) ? 8'h00 : (addr[2:0] == 6) ? 8'h00 : 8'h00; // ~
             default: pixels_comb = 8'hFF;  // Solid block for unknown characters
         endcase
     end

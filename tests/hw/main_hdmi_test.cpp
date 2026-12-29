@@ -107,11 +107,38 @@ static void showModes() {
   hdmi.print("last row (25)");
   delay(SHOW_MS);
 
+  Serial.println("SHOW:text-full");
+  // Every one of the 80 x 26 cells: all printable characters cycle across the screen,
+  // a different colour on each row, so no glyph falls back to the solid block
+  hdmi.enableTextMode();
+  hdmi.clearScreen();
+  for (uint8_t y = 0; y < 26; y++) {
+    hdmi.setCursor(0, y);
+    hdmi.setTextColor(1 + (y % 15), HDMI_COLOR_BLACK);
+    for (uint8_t x = 0; x < 80; x++) hdmi.writeChar((char)(33 + (x + y * 80) % 94));
+  }
+  delay(SHOW_MS);
+
   Serial.println("SHOW:framebuffer");
   hdmi.enableFramebuffer();
   hdmi.drawColorBars();
   hdmi.fillRect(40, 30, 80, 60, 0x1C);
   hdmi.fillRect(60, 45, 40, 30, 0xE0);
+  delay(SHOW_MS);
+
+  Serial.println("SHOW:framebuffer-full");
+  // The whole 160 x 120 area: eight vertical bands, a one pixel white frame on all four edges,
+  // and a 6 x 6 square in each corner
+  hdmi.enableFramebuffer();
+  for (uint8_t b = 0; b < 8; b++) hdmi.fillRect(b * 20, 0, 20, 120, (uint8_t)(b * 0x25 + 0x20));
+  hdmi.fillRect(0, 0, 160, 1, 0xFF);
+  hdmi.fillRect(0, 119, 160, 1, 0xFF);
+  hdmi.fillRect(0, 0, 1, 120, 0xFF);
+  hdmi.fillRect(159, 0, 1, 120, 0xFF);
+  hdmi.fillRect(1, 1, 6, 6, 0xE0);
+  hdmi.fillRect(153, 1, 6, 6, 0x1C);
+  hdmi.fillRect(1, 113, 6, 6, 0x03);
+  hdmi.fillRect(153, 113, 6, 6, 0x00);
   delay(SHOW_MS);
 }
 
