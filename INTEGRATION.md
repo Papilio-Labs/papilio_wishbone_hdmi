@@ -1,83 +1,88 @@
-# papilio_hdmi Integration Guide
+# papilio_wishbone_hdmi Integration Guide
 
-This library provides HDMI video output control for the Papilio Arcade Board via Wishbone-over-SPI.
+HDMI 720p video output for the Papilio RetroCade, controlled from the ESP32 over the Papilio Wishbone bus
+(`papilio_wishbone_bus`, SPI link on GPIO 1-4).
 
-## Quick Start
+## Where it lives on the bus
 
-### Firmware Integration
+`papilio_hdmi_wb` is an **extended tier** peripheral. It takes a 32 KB window:
 
-**Add to `platformio.ini`:**
+| Bus address | Content |
+|-------------|---------|
+| `0x2000` + `0x0000-0x000F` | Video mode register (0 = test pattern, 1 = text, 2 = framebuffer) |
+| `0x2000` + `0x0010-0x001F` | Test pattern registers |
+| `0x2000` + `0x0020-0x00FF` | Text mode registers and character RAM |
+| `0x2000` + `0x0100-0x4BFF` | Framebuffer, 160 x 120 RGB332, one byte per pixel |
+
+So the window is **0x2000-0x9FFF** (`0x0100-0x4BFF` of it carries the framebuffer; the rest of the 32 KB decode is unused).
+The SDRAM and DDR3 controllers use the *large* tier (`0x01_0000` and up), so they cannot overlap this window.
+Everything from `0xA000` to `0xFFFF` stays free for another extended-tier peripheral behind `pwb_wb_ext_router`
+(for example `wb_bram` at `0xA000`).
+
+## Firmware
+
+`platformio.ini`:
+
 ```ini
-lib_deps = 
-    https://github.com/GadgetFactory/papilio_hdmi.git#main
+build_flags = -DARDUINO_USB_CDC_ON_BOOT=1
+lib_deps =
+    https://github.com/Papilio-Labs/papilio_wishbone_hdmi.git
+    https://github.com/Papilio-Labs/papilio_wishbone_bus.git
+    https://github.com/Papilio-Labs/papilio_spi_slave.git
 ```
 
-**Basic Usage:**
 ```cpp
-#include <HDMIController.h>
+#include <SPI.h>
+#include <WishboneSPI.h>
+#include <PapilioHdmi.h>
 
-SPIClass *fpgaSPI = nullptr;
-HDMIController *hdmi = nullptr;
+// SPI pins on the RetroCade: GPIO 1 (CLK), 2 (MOSI), 3 (CS), 4 (MISO). Never use GPIO 10-13.
+SPIClass fpgaSPI;
+PapilioHdmi hdmi(PAPILIO_HDMI_BASE_ADDR);    // 0x2000
 
 void setup() {
-    // Initialize SPI
-    fpgaSPI = new SPIClass(HSPI);
-    fpgaSPI->begin(12, 9, 11, 10); // CLK, MISO, MOSI, CS
-    
-    // Initialize HDMI (make persistent)
-    hdmi = new HDMIController(fpgaSPI, 10, 12, 11, 9);
-    hdmi->begin();
-    hdmi->setVideoPattern(1); // 0=color bar, 1=net grid, 2=gray, 3=single color
+    fpgaSPI.begin(1, 4, 2, 3);               // CLK, MISO, MOSI, CS
+    wishboneInit(&fpgaSPI, 3);
+    hdmi.begin();
+    hdmi.setPattern(1);                      // grid
 }
-
-void loop() {
-    // Change pattern
-    hdmi->setVideoPattern(0);
-    delay(2000);
-}
+void loop() {}
 ```
 
-### Gateware Integration
+The Adafruit GFX, U8g2, LVGL and TFT_eSPI adapters (`HQVGA_*.h`) need their libraries in your own `lib_deps`
+(for example `adafruit/Adafruit GFX Library`). The core library does not pull them in.
 
-**Wishbone Address:** 0x10-0x1F (Slave 1 recommended)
+### Legacy mode (dedicated SPI, device at address 0)
 
-**Top-Level Module Ports:**
-```verilog
-module top (
-    // ... existing ports ...
-    
-    // HDMI TMDS differential outputs
-    output wire O_tmds_clk_p,
-    output wire O_tmds_clk_n,
-    output wire [2:0] O_tmds_data_p,  // {red, green, blue}
-    output wire [2:0] O_tmds_data_n
-);
+`PapilioHdmi hdmi;`, `HDMIController` and the `HQVGA*` classes also work without the shared bus, with the
+device at address 0 behind `spi_wb_bridge`. Their default pins are GPIO 3 (CS), 1 (CLK), 2 (MOSI), 4 (MISO).
+The older examples (`gfx_demo`, `bricks_hqvga`, ...) use this mode, so they need a gateware design with
+`video_top_modular` wired straight to the SPI bridge.
+
+### CLI (Papilio OS)
+
+```ini
+build_flags = -DENABLE_PAPILIO_OS      ; must be a build flag, not a #define in the sketch
+lib_deps    = https://github.com/Papilio-Labs/papilio_os.git#v0.3.0
 ```
 
-**Wishbone Slave Signals:**
-```verilog
-// Add to your top module
-wire [7:0] s1_wb_adr;
-wire [7:0] s1_wb_dat_o;
-wire [7:0] s1_wb_dat_i;
-wire s1_wb_cyc;
-wire s1_wb_stb;
-wire s1_wb_we;
-wire s1_wb_ack;
+```cpp
+#include <PapilioHdmiOS.h>
+PapilioHdmiOS hdmiOs(&hdmi);          // may be a global; commands register safely
+void setup() { /* ...as above... */ PapilioOS.begin(); }
+void loop()  { PapilioOS.handle(); }
 ```
 
-**Module Instantiation:**
+`hdmi tutorial` runs one step per Enter and does not block `loop()`. See `examples/HdmiCLI`.
+
+## Gateware
+
+Add the library, include the wires header, and connect the peripheral with `EXT_CONNECT`:
+
 ```verilog
-wb_video_ctrl u_wb_video_ctrl (
-    .clk(clk_27mhz),
-    .rst_n(rst_n),
-    .wb_adr_i(s1_wb_adr),
-    .wb_dat_i(s1_wb_dat_o),
-    .wb_dat_o(s1_wb_dat_i),
-    .wb_cyc_i(s1_wb_cyc),
-    .wb_stb_i(s1_wb_stb),
-    .wb_we_i(s1_wb_we),
-    .wb_ack_o(s1_wb_ack),
+`include "pwb_bus_wires.vh"
+...
+`EXT_CONNECT(papilio_hdmi_wb #(.BASE_ADDR(16'h2000)), ext_hdmi),
     .O_tmds_clk_p(O_tmds_clk_p),
     .O_tmds_clk_n(O_tmds_clk_n),
     .O_tmds_data_p(O_tmds_data_p),
@@ -85,282 +90,33 @@ wb_video_ctrl u_wb_video_ctrl (
 );
 ```
 
-### Pin Constraints (pins.cst)
+With a second extended-tier peripheral use `EXT_SLOT_CONNECT` and the router (`NUM_EXT_SLOTS`, `EXT_BASE_ADDRS`,
+`EXT_SIZES = 16'h8000` for the HDMI entry); see `papilio_wishbone_bus`.
 
-**For GW2A-18C (Papilio Retrocade):** use
-[`gateware/constraints/hdmi_papilio_retrocade.cst`](gateware/constraints/hdmi_papilio_retrocade.cst):
-```
-IO_LOC "O_tmds_clk_p" P6;       IO_LOC "O_tmds_clk_n" T6;
-IO_LOC "O_tmds_data_p[0]" P8;   IO_LOC "O_tmds_data_n[0]" T8;
-IO_LOC "O_tmds_data_p[1]" T11;  IO_LOC "O_tmds_data_n[1]" P11;
-IO_LOC "O_tmds_data_p[2]" R11;  IO_LOC "O_tmds_data_n[2]" T12;
-IO_PORT "O_tmds_clk_p" IO_TYPE=LVCMOS33D DRIVE=4;       (same on each _p port)
-```
+Copy `gateware/constraints/papilio_retrocade.cst` into your project's `fpga/constraints/` (platform-gowin does not
+add library constraint files for you). The design needs a 27 MHz `clk_27mhz` and produces the 74.25 MHz pixel clock
+and 371.25 MHz TMDS bit clock with the PLL (`TMDS_rPLL.v`).
 
-**Note:** 
-- Uses LVCMOS33D (3.3V differential); previous versions of this file said LVCMOS18D
-- Give each P and N port its own `IO_LOC` and put `IO_PORT` on the P ports only (works with Gowin EDA and the open-source flow)
-- Adjust pin numbers for your specific board
+`tests/hw/fpga` is a complete reference design (register block in slot 0 plus HDMI), buildable with the open-source
+flow (`pio run -e fpga_oss`) and with Gowin EDA (`pio run -e fpga_gowin`).
 
-### Required Gateware Files
+## Video modes
 
-Add these files to your `.gprj` project file:
-
-**Core modules:**
-```xml
-<File path="path/to/papilio_hdmi/gateware/src/wb_video_ctrl.v" type="file.verilog" enable="1"/>
-<File path="path/to/papilio_hdmi/gateware/src/video_top_wb.v" type="file.verilog" enable="1"/>
-<File path="path/to/papilio_hdmi/gateware/src/testpattern.v" type="file.verilog" enable="1"/>
-<File path="path/to/papilio_hdmi/gateware/src/TMDS_rPLL.v" type="file.verilog" enable="1"/>
-```
-
-**DVI transmitter (Required - Gowin IP core):**
-```xml
-<File path="path/to/papilio_hdmi/gateware/src/dvi_tx/dvi_tx.v" type="file.verilog" enable="1"/>
-```
-
-**Note:** The `dvi_tx.v` is an encrypted Gowin IP core and must be included for proper HDMI output.
-
-## Video Patterns
-
-The library supports 4 video modes (I_mode in testpattern.v):
-
-| Pattern | Name | Description |
-|---------|------|-------------|
-| 0 | color bar | 8-color vertical bars |
-| 1 | net grid | 32-pixel grid pattern |
-| 2 | gray | Grayscale gradient |
-| 3 | text mode | 80x30 character display with 16 colors |
-
-## Text Mode Feature
-
-### Overview
-
-Text mode provides a classic 80x30 character display with 16 foreground and 16 background colors, similar to VGA text mode. Characters are rendered using an 8x8 VGA font.
-
-### Text Mode Integration
-
-**Additional Wishbone Slave Required:**
-
-Text mode requires a second Wishbone slave (Slave 2) for character RAM access at address 0x20-0x2F.
-
-**Add to address decoder in `top.v`:**
-```verilog
-// Slave 2 signals for character RAM
-wire [7:0] s2_wb_adr;
-wire [7:0] s2_wb_dat_o;
-wire [7:0] s2_wb_dat_i;
-wire s2_wb_cyc;
-wire s2_wb_stb;
-wire s2_wb_we;
-wire s2_wb_ack;
-```
-
-**Instantiate character RAM module:**
-```verilog
-wb_char_ram u_wb_char_ram (
-    .clk(clk_27mhz),
-    .rst_n(rst_n),
-    .wb_adr_i(s2_wb_adr),
-    .wb_dat_i(s2_wb_dat_o),
-    .wb_dat_o(s2_wb_dat_i),
-    .wb_cyc_i(s2_wb_cyc),
-    .wb_stb_i(s2_wb_stb),
-    .wb_we_i(s2_wb_we),
-    .wb_ack_o(s2_wb_ack)
-);
-```
-
-**Add to `.gprj` project:**
-```xml
-<File path="path/to/papilio_hdmi/gateware/src/wb_char_ram.v" type="file.verilog" enable="1"/>
-<File path="path/to/papilio_hdmi/gateware/src/char_ram_8x8.v" type="file.verilog" enable="1"/>
-<File path="path/to/papilio_hdmi/gateware/src/wb_text_mode.v" type="file.verilog" enable="1"/>
-```
-
-### Firmware Text Mode API
-
-**Enable/Disable:**
-```cpp
-hdmi.enableTextMode();   // Switch to text mode (pattern 3)
-hdmi.disableTextMode();  // Switch back to color bars
-```
-
-**Screen Control:**
-```cpp
-hdmi.clearScreen();                     // Clear screen, reset cursor to 0,0
-hdmi.setCursor(x, y);                   // Set cursor position (0-79, 0-29)
-hdmi.setTextColor(fg, bg);             // Set foreground and background colors
-```
-
-**Text Output:**
-```cpp
-hdmi.writeChar('A');                    // Write single character at cursor
-hdmi.writeString("Hello World");       // Write string
-hdmi.print("Text");                     // Write text (no newline)
-hdmi.println("Text");                   // Write text with newline
-```
-
-**Cursor Query:**
-```cpp
-uint8_t x = hdmi.getCursorX();         // Get current X position (0-79)
-uint8_t y = hdmi.getCursorY();         // Get current Y position (0-29)
-```
-
-### Text Colors
-
-16 standard VGA colors available:
-
-| Value | Name | Value | Name |
-|-------|------|-------|------|
-| 0x00 | COLOR_BLACK | 0x08 | COLOR_DARK_GRAY |
-| 0x01 | COLOR_BLUE | 0x09 | COLOR_LIGHT_BLUE |
-| 0x02 | COLOR_GREEN | 0x0A | COLOR_LIGHT_GREEN |
-| 0x03 | COLOR_CYAN | 0x0B | COLOR_LIGHT_CYAN |
-| 0x04 | COLOR_RED | 0x0C | COLOR_LIGHT_RED |
-| 0x05 | COLOR_MAGENTA | 0x0D | COLOR_LIGHT_MAGENTA |
-| 0x06 | COLOR_BROWN | 0x0E | COLOR_YELLOW |
-| 0x07 | COLOR_LIGHT_GRAY | 0x0F | COLOR_WHITE |
-
-**Example:**
-```cpp
-// Green text on black background
-hdmi.setTextColor(COLOR_LIGHT_GREEN, COLOR_BLACK);
-hdmi.println("System Ready");
-
-// Yellow text on blue background
-hdmi.setTextColor(COLOR_YELLOW, COLOR_BLUE);
-hdmi.println("Warning!");
-```
-
-### Character RAM Register Map (Slave 2: 0x20-0x2F)
-
-| Address | Name | Access | Description |
-|---------|------|--------|-------------|
-| 0x20 | CONTROL | R/W | Control register (bit 0: clear screen) |
-| 0x21 | CURSOR_X | R/W | Cursor X position (0-79) |
-| 0x22 | CURSOR_Y | R/W | Cursor Y position (0-29) |
-| 0x23 | ATTR | R/W | Default attribute (FG/BG color) |
-| 0x24 | CHAR | W | Write character at cursor (auto-advance) |
-| 0x25 | ATTR_WR | W | Write attribute at cursor |
-| 0x26 | ADDR_HI | R/W | RAM address pointer (high nibble) |
-| 0x27 | ADDR_LO | R/W | RAM address pointer (low byte) |
-| 0x28 | DATA_WR | R/W | Direct RAM write with auto-increment |
-| 0x29 | ATTR_DATA | R/W | Direct attribute write with auto-increment |
-
-### Complete Example
-
-See `examples/papilio_hdmi_text_example/papilio_hdmi_text_example.ino` for a complete working example showing:
-- Text mode initialization
-- Color palette demonstration
-- Live counter display
-- Screen positioning and formatting
-
-## Video Timing
-
-Default: **720p @ 60Hz (1280x720)**
-- Pixel clock: 74.25 MHz (generated by TMDS_rPLL from 27 MHz input)
-- Horizontal: 1650 total, 1280 active
-- Vertical: 750 total, 720 active
-
-## Architecture Details
-
-**Signal Flow:**
-```
-ESP32-S3 (SPI) → Wishbone Bridge → wb_video_ctrl → video_top_wb → DVI_TX_Top → HDMI
-                                         ↓
-                                    TMDS_rPLL (74.25 MHz)
-                                         ↓
-                                   testpattern → TMDS encoder
-```
-
-**Clock Domains:**
-- System clock: 27 MHz (FPGA input)
-- Serial clock: 371.25 MHz (from TMDS_rPLL, 5x pixel clock)
-- Pixel clock: 74.25 MHz (from CLKDIV, serial/5)
-
-## Hardware Requirements
-
-- **FPGA:** Gowin GW2A-18C or compatible
-- **I/O Bank:** 3.3V (LVCMOS33D differential pairs)
-- **Resources:** ~3000 LUTs, 1 PLL, 1 CLKDIV
-- **External:** HDMI connector with proper differential routing
+| Mode | Resolution | Notes |
+|------|-----------|-------|
+| Test pattern (0) | 1280 x 720 | `setPattern(0..2)`: colour bars, grid, grayscale ramp |
+| Text (1) | 80 columns x 26 rows | 16 colours, 8x8 VGA font drawn at 16 x 16, cursor, auto-advance |
+| Framebuffer (2) | 160 x 120 | RGB332, each pixel drawn 6 x 6 and centred |
 
 ## Troubleshooting
 
-**No HDMI output:**
-- Verify DVI IP core (`dvi_tx.v`) is included in project
-- Check pin constraints match top-level port names exactly
-- Ensure the constraint uses LVCMOS33D and the schematic pairs
-- Verify 27 MHz clock is present and stable
-
-**Pattern doesn't change:**
-- Check Wishbone address (should be 0x10)
-- Verify SPI communication is working (test with RGB LED)
-- Monitor serial output for debug messages
-
-**Display shows "no signal":**
-- Confirm pixel clock is generated (74.25 MHz)
-- Check HDMI cable and display compatibility
-- Verify differential pairs are routed correctly (p/n not swapped)
-
-## Reference Implementation
-
-See working example: [papilio_arcade_template](https://github.com/GadgetFactory/papilio_arcade_template)
-
-Key files:
-- `src/papliio_arcade_template.ino` - Firmware integration
-- `src/gateware/top.v` - Gateware instantiation
-- `src/gateware/pins.cst` - Pin constraints
-
-## API Reference
-
-### HDMIController Class
-
-**Constructor:**
-```cpp
-HDMIController(SPIClass* spi, uint8_t csPin, uint8_t spiClk, uint8_t spiMosi, uint8_t spiMiso);
-```
-
-**Video Control Methods:**
-- `void begin()` - Initialize HDMI controller
-- `void setVideoPattern(uint8_t pattern)` - Set video mode (0-3)
-- `uint8_t getVideoPattern()` - Read current pattern
-- `uint8_t getVideoStatus()` - Read status register (returns version 0x02 for text mode support)
-
-**Text Mode Methods:**
-- `void enableTextMode()` - Enable text mode (pattern 3)
-- `void disableTextMode()` - Disable text mode (return to color bars)
-- `void clearScreen()` - Clear screen and reset cursor to 0,0
-- `void setCursor(uint8_t x, uint8_t y)` - Set cursor position (x: 0-79, y: 0-29)
-- `void setTextColor(uint8_t fg, uint8_t bg)` - Set text colors (4-bit each)
-- `void writeChar(char c)` - Write single character at cursor
-- `void writeString(const char* str)` - Write string at cursor
-- `void print(const char* str)` - Write text without newline
-- `void println(const char* str)` - Write text with newline
-- `uint8_t getCursorX()` - Get current cursor X position
-- `uint8_t getCursorY()` - Get current cursor Y position
-
-**Video Register Map (Wishbone Slave 1: 0x10-0x1F):**
-- `0x10` - Pattern mode (read/write): 0=color bars, 1=grid, 2=grayscale, 3=text mode
-- `0x11` - Version/status (read-only): 0x02 indicates text mode support
-
-**Character RAM Register Map (Wishbone Slave 2: 0x20-0x2F):**
-- `0x20` - Control register (bit 0: clear screen trigger)
-- `0x21` - Cursor X position (0-79)
-- `0x22` - Cursor Y position (0-29)
-- `0x23` - Default attribute byte (foreground/background color)
-- `0x24` - Write character at cursor (auto-advances)
-- `0x25` - Write attribute at cursor
-- `0x26-0x27` - Direct RAM address pointer
-- `0x28-0x29` - Direct RAM/attribute access with auto-increment
-
-## License
-
-MIT, see [LICENSE](LICENSE). The archived `dvi_tx` files under `gateware/archive` are Gowin IP and are not covered by it.
+- **No picture:** check the 27 MHz clock, the TMDS pins in `papilio_retrocade.cst`, and run `hdmi status`.
+- **Registers read back 0x00 or 0xFF:** the FPGA design with `papilio_hdmi_wb` is not loaded, or the SPI pins are
+  not GPIO 1-4.
+- **Build error about duplicate modules:** retired sources live in `gateware/archive/`; platform-gowin skips that
+  folder by default.
 
 ## Support
 
-For issues and questions:
-- GitHub Issues: https://github.com/GadgetFactory/papilio_hdmi/issues
-- Forum: [forum link if available]
+- Issues: https://github.com/Papilio-Labs/papilio_wishbone_hdmi/issues
+- Docs: https://papilio.works

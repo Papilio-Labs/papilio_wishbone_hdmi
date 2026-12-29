@@ -5,10 +5,10 @@
   a LiquidCrystal-compatible API for the HQVGA display.
   
   This allows existing LCD code to work with minimal changes
-  on the Papilio Arcade's HDMI output.
+  on the Papilio RetroCade's HDMI output.
   
   Hardware:
-  - Papilio Arcade board with ESP32-S3 and FPGA
+  - Papilio RetroCade board with ESP32-S3 and FPGA
   - HDMI display connected
 */
 
@@ -17,10 +17,10 @@
 #include <VGALiquidCrystal.h>
 
 // SPI Pin Configuration
-#define SPI_CLK   12
-#define SPI_MOSI  11
-#define SPI_MISO  9
-#define SPI_CS    10
+#define SPI_CLK   1
+#define SPI_MOSI  2
+#define SPI_MISO  4
+#define SPI_CS    3
 
 // Color definitions (RGB332 format)
 #define BLUE_BG       0x03    // Blue background for screen
@@ -65,7 +65,7 @@ void setup() {
   
   // Print message (just like a real LCD!)
   lcd.setCursor(0, 0);
-  lcd.print("PAPILIO ARCADE");
+  lcd.print("PAPILIO RETROCADE");
   lcd.setCursor(0, 1);
   lcd.print("VGA LCD Demo!");
   

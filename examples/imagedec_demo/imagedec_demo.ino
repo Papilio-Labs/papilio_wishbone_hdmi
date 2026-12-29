@@ -5,7 +5,7 @@
  * Demonstrates JPEG, PNG, and GIF decoding using bitbank2's libraries.
  * Images are decoded directly to the HQVGA framebuffer.
  * 
- * Hardware: Papilio Arcade board with HDMI output
+ * Hardware: Papilio RetroCade board with HDMI output
  * Display: 160x120 scaled to 720p via FPGA
  * 
  * Note: This demo shows the capabilities with generated graphics.
@@ -13,7 +13,6 @@
  */
 
 #include <HQVGA.h>
-#include <PapilioMCP.h>
 
 // Demo state
 int currentDemo = 0;
@@ -155,9 +154,6 @@ void setup() {
     Serial.println("\n=== Papilio Image Demo ===");
     Serial.println("Papilio = Latin for butterfly!");
     
-    // Initialize MCP debug interface
-    PapilioMCP.begin();
-    
     // Initialize VGA
     VGA.begin();
     VGA.waitForFPGA();
@@ -168,15 +164,6 @@ void setup() {
 }
 
 void loop() {
-    // Process MCP debug commands
-    PapilioMCP.update();
-    
-    // Skip sketch logic when MCP is paused (allows MCP full control)
-    if (PapilioMCP.isPaused()) {
-        delay(10);
-        return;
-    }
-    
     unsigned long now = millis();
     
     if (now - lastSwitch >= DEMO_DURATION) {
@@ -235,9 +222,6 @@ void demoIntro() {
         VGA.printtext(25, 90, "\"Butterfly\"", false);
         VGA.setColor(0x1C);
         VGA.printtext(30, 105, "in Latin", false);
-        
-        // Pause for MCP screenshot
-        PapilioMCP.breakpoint("intro_drawn");
     }
 }
 

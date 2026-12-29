@@ -6,10 +6,10 @@
 #include <HDMIController.h>
 
 // SPI Pin Configuration for ESP32-S3 (adjust for your board)
-#define SPI_CLK   12   // SCK
-#define SPI_MOSI  11   // MOSI
-#define SPI_MISO  9    // MISO
-#define SPI_CS    10   // CS
+#define SPI_CLK   1   // SCK
+#define SPI_MOSI  2   // MOSI
+#define SPI_MISO  4    // MISO
+#define SPI_CS    3   // CS
 
 // Create HDMI controller instance
 HDMIController hdmi(nullptr, SPI_CS, SPI_CLK, SPI_MOSI, SPI_MISO);
@@ -36,7 +36,7 @@ void setup() {
   hdmi.setCursor(25, 2);
   hdmi.println("==============================");
   hdmi.setCursor(25, 3);
-  hdmi.println("  Papilio Arcade HDMI Demo");
+  hdmi.println("  Papilio RetroCade HDMI Demo");
   hdmi.setCursor(25, 4);
   hdmi.println("==============================");
   
@@ -49,7 +49,7 @@ void setup() {
   
   hdmi.setCursor(7, 9);
   hdmi.setTextColor(HDMI_COLOR_WHITE, HDMI_COLOR_BLACK);
-  hdmi.println("* 80x30 character display");
+  hdmi.println("* 80x26 character display");
   
   hdmi.setCursor(7, 10);
   hdmi.println("* 16 foreground colors");

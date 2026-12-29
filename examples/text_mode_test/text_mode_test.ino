@@ -1,16 +1,16 @@
 // Simple Text Mode Test
 // Tests text mode rendering by writing characters directly via Wishbone
-// This bypasses the MCP server to verify the FPGA text pipeline
+// This talks to the FPGA directly to verify the FPGA text pipeline
 
 #include <Arduino.h>
 #include <SPI.h>
 #include "WishboneSPI.h"
 
 // ESP32-S3 SPI pins for FPGA connection
-#define SPI_MOSI 11
-#define SPI_MISO 13
-#define SPI_SCK  12
-#define SPI_CS   10
+#define SPI_MOSI 2
+#define SPI_MISO 4
+#define SPI_SCK  1
+#define SPI_CS   3
 
 // Text mode registers (matching HDMIController.h)
 #define VIDEO_MODE_REG  0x0000
@@ -120,7 +120,7 @@ void setup() {
     // Title banner
     setColor(COLOR_YELLOW, COLOR_BLUE);
     setCursor(25, 2);
-    writeString("PAPILIO ARCADE - TEXT MODE");
+    writeString("PAPILIO RETROCADE - TEXT MODE");
     
     setColor(COLOR_WHITE, COLOR_BLACK);
     setCursor(28, 4);
@@ -171,10 +171,10 @@ void setup() {
     // Credits
     setColor(COLOR_LIGHT_MAGENTA, COLOR_BLACK);
     setCursor(50, 17);
-    writeString("Gadget Factory");
+    writeString("Papilio Works");
     setColor(COLOR_DARK_GRAY, COLOR_BLACK);
     setCursor(50, 19);
-    writeString("github.com/GadgetFactory");
+    writeString("github.com/Papilio-Labs");
     
     // Footer
     setColor(COLOR_YELLOW, COLOR_RED);

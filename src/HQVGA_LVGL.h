@@ -5,7 +5,7 @@
   Works with LVGL v8.x (v9.x has different API, see notes below).
   
   Hardware:
-  - Papilio Arcade board with ESP32-S3 and FPGA
+  - Papilio RetroCade board with ESP32-S3 and FPGA
   - HDMI output (160x120 scaled to 720p)
   
   Usage:
@@ -16,10 +16,10 @@
     
     void setup() {
       SPIClass *spi = new SPIClass(HSPI);
-      spi->begin(12, 9, 11, 10);
+      spi->begin(1, 4, 2, 3);
       
       lv_init();
-      lvglDisplay.begin(spi, 10, 12, 11, 9);
+      lvglDisplay.begin(spi, 3, 1, 2, 4);
       
       // Create LVGL widgets...
       lv_obj_t *label = lv_label_create(lv_scr_act());
@@ -57,8 +57,8 @@ public:
   
   // Initialize display and LVGL driver
   // Call lv_init() BEFORE calling this!
-  void begin(SPIClass* spi = nullptr, uint8_t csPin = 10, 
-             uint8_t spiClk = 12, uint8_t spiMosi = 11, uint8_t spiMiso = 9,
+  void begin(SPIClass* spi = nullptr, uint8_t csPin = 3,
+             uint8_t spiClk = 1, uint8_t spiMosi = 2, uint8_t spiMiso = 4,
              uint8_t wishboneBase = 0x00) {
     
     // Initialize HQVGA hardware

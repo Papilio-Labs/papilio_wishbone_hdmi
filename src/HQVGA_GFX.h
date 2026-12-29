@@ -6,7 +6,7 @@
   triangles, text, bitmaps, etc.)
   
   Hardware:
-  - Papilio Arcade board with ESP32-S3 and FPGA
+  - Papilio RetroCade board with ESP32-S3 and FPGA
   - HDMI output (160x120 scaled to 720p)
   
   Usage:
@@ -17,8 +17,8 @@
     
     void setup() {
       SPIClass *spi = new SPIClass(HSPI);
-      spi->begin(12, 9, 11, 10);
-      display.begin(spi, 10, 12, 11, 9);
+      spi->begin(1, 4, 2, 3);
+      display.begin(spi, 3, 1, 2, 4);
       
       display.fillScreen(0);
       display.setTextColor(display.color332(255, 255, 0));  // Yellow
@@ -40,8 +40,8 @@ public:
   HQVGA_GFX() : Adafruit_GFX(160, 120) {}
   
   // Initialize the display (wraps VGA.begin)
-  void begin(SPIClass* spi = nullptr, uint8_t csPin = 10, 
-             uint8_t spiClk = 12, uint8_t spiMosi = 11, uint8_t spiMiso = 9,
+  void begin(SPIClass* spi = nullptr, uint8_t csPin = 3,
+             uint8_t spiClk = 1, uint8_t spiMosi = 2, uint8_t spiMiso = 4,
              uint8_t wishboneBase = 0x00) {
     VGA.begin(spi, csPin, spiClk, spiMosi, spiMiso, wishboneBase);
   }

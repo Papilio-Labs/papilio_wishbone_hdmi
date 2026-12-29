@@ -2,7 +2,7 @@
   VGALiquidCrystal - LiquidCrystal-compatible library for HQVGA display
   
   Based on the original ZPUino VGALiquidCrystal by Alvaro Lopes
-  Ported to ESP32-S3/HQVGA by Jack Gassett, Gadget Factory
+  Ported to ESP32-S3/HQVGA by Jack Gassett
 */
 
 #include "VGALiquidCrystal.h"

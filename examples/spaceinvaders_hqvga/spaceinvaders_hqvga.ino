@@ -5,10 +5,10 @@
   simple space invaders animation using pixel graphics.
   
   Original concept from JO3RI's LCD demo
-  HQVGA graphics version by Jack Gassett, Gadget Factory
+  HQVGA graphics version by Jack Gassett
   
   Hardware:
-  - Papilio Arcade board with ESP32-S3 and FPGA
+  - Papilio RetroCade board with ESP32-S3 and FPGA
   - VGA output (160x120 scaled to 800x600@72Hz)
 */
 
@@ -16,10 +16,10 @@
 #include <HQVGA.h>
 
 // SPI Pin Configuration for ESP32-S3
-#define SPI_CLK   12
-#define SPI_MOSI  11
-#define SPI_MISO  9
-#define SPI_CS    10
+#define SPI_CLK   1
+#define SPI_MOSI  2
+#define SPI_MISO  4
+#define SPI_CS    3
 
 // Space invader sprite data (8x8 pixels each)
 // Frame 1 - legs out

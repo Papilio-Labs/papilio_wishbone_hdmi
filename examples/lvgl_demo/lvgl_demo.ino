@@ -1,11 +1,11 @@
 /**
- * LVGL Demo for Papilio Arcade HQVGA Display
+ * LVGL Demo for Papilio RetroCade HQVGA Display
  * 
  * Demonstrates LVGL running on the 160x120 HDMI framebuffer.
  * Shows various LVGL widgets scaled for the small display.
  * 
  * Hardware:
- *   - Papilio Arcade board (ESP32-S3 + FPGA)
+ *   - Papilio RetroCade board (ESP32-S3 + FPGA)
  *   - HDMI output (160x120 scaled to 720p)
  * 
  * Required Libraries:
@@ -23,10 +23,10 @@
 #include <HQVGA_LVGL.h>
 
 // SPI pins for ESP32-S3
-#define SPI_CLK   12
-#define SPI_MISO  9
-#define SPI_MOSI  11
-#define SPI_CS    10
+#define SPI_CLK   1
+#define SPI_MISO  4
+#define SPI_MOSI  2
+#define SPI_CS    3
 
 SPIClass *spi = nullptr;
 HQVGA_LVGL lvglDisplay;
@@ -124,7 +124,7 @@ void createLabelDemo(lv_obj_t* parent) {
   
   // Info text
   lv_obj_t* info = lv_label_create(parent);
-  lv_label_set_text(info, "Papilio\nArcade\nBoard");
+  lv_label_set_text(info, "Papilio\nRetroCade\nBoard");
   lv_obj_set_style_text_color(info, lv_color_hex(0xFFFFFF), 0);
   lv_obj_set_style_text_font(info, &lv_font_unscii_8, 0);
   lv_obj_set_style_text_align(info, LV_TEXT_ALIGN_CENTER, 0);

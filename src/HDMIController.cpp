@@ -115,7 +115,7 @@ void HDMIController::wishboneWrite8(uint16_t address, uint8_t data) {
   _spi->beginTransaction(SPISettings(8000000, MSBFIRST, SPI_MODE0));
   digitalWrite(_cs, LOW);
 
-  _spi->transfer(CMD_WRITE);              // Command byte
+  _spi->transfer(HDMI_SPI_CMD_WRITE8);    // Command byte
   _spi->transfer((address >> 8) & 0xFF);  // Address high byte
   _spi->transfer(address & 0xFF);         // Address low byte
   _spi->transfer(data);                   // Data byte
@@ -136,7 +136,7 @@ uint8_t HDMIController::wishboneRead8(uint16_t address) {
   _spi->beginTransaction(SPISettings(8000000, MSBFIRST, SPI_MODE0));
   digitalWrite(_cs, LOW);
 
-  _spi->transfer(0x00);                   // CMD_READ
+  _spi->transfer(HDMI_SPI_CMD_READ8);     // Command byte
   _spi->transfer((address >> 8) & 0xFF);  // Address high byte
   _spi->transfer(address & 0xFF);         // Address low byte
   delayMicroseconds(2);                   // Wait for Wishbone read
@@ -169,7 +169,7 @@ void HDMIController::clearScreen() {
 }
 
 void HDMIController::setCursor(uint8_t x, uint8_t y) {
-  if (x < 80 && y < 30) {
+  if (x < HDMI_TEXT_COLS && y < HDMI_TEXT_ROWS) {
     wishboneWrite8(REG_CHARRAM_CURSOR_X, x);
     wishboneWrite8(REG_CHARRAM_CURSOR_Y, y);
   }
@@ -184,7 +184,7 @@ void HDMIController::writeChar(char c) {
   if (c == '\n') {
     // Move to next line
     uint8_t y = wishboneRead8(REG_CHARRAM_CURSOR_Y);
-    if (y < 29) {
+    if (y < HDMI_TEXT_ROWS - 1) {
       setCursor(0, y + 1);
     } else {
       // Scroll would go here - for now just wrap
@@ -331,7 +331,7 @@ void HDMIController::wishboneWriteBurst8(uint16_t address, const uint8_t* data, 
   _spi->beginTransaction(SPISettings(8000000, MSBFIRST, SPI_MODE0));
   digitalWrite(_cs, LOW);
 
-  _spi->transfer(CMD_BURST_WRITE_8);          // Burst write 8-bit command
+  _spi->transfer(HDMI_SPI_CMD_BURST_WRITE8);   // Burst write 8-bit command
   _spi->transfer((address >> 8) & 0xFF);      // Address high byte
   _spi->transfer(address & 0xFF);             // Address low byte
   _spi->transfer((count >> 8) & 0xFF);        // Count high byte
@@ -342,51 +342,4 @@ void HDMIController::wishboneWriteBurst8(uint16_t address, const uint8_t* data, 
 
   digitalWrite(_cs, HIGH);
   _spi->endTransaction();
-}
-
-// 32-bit write
-void HDMIController::wishboneWrite(uint32_t address, uint32_t data) {
-  if (!_spi) return;
-
-  _spi->beginTransaction(SPISettings(100000, MSBFIRST, SPI_MODE1));
-  digitalWrite(_cs, LOW);
-
-  _spi->transfer(CMD_WRITE);
-  _spi->transfer((address >> 24) & 0xFF);
-  _spi->transfer((address >> 16) & 0xFF);
-  _spi->transfer((address >> 8) & 0xFF);
-  _spi->transfer(address & 0xFF);
-
-  _spi->transfer((data >> 24) & 0xFF);
-  _spi->transfer((data >> 16) & 0xFF);
-  _spi->transfer((data >> 8) & 0xFF);
-  _spi->transfer(data & 0xFF);
-
-  digitalWrite(_cs, HIGH);
-  _spi->endTransaction();
-}
-
-// 32-bit read
-uint32_t HDMIController::wishboneRead(uint32_t address) {
-  uint32_t data = 0;
-  if (!_spi) return data;
-
-  _spi->beginTransaction(SPISettings(100000, MSBFIRST, SPI_MODE1));
-  digitalWrite(_cs, LOW);
-
-  _spi->transfer(CMD_READ);
-  _spi->transfer((address >> 24) & 0xFF);
-  _spi->transfer((address >> 16) & 0xFF);
-  _spi->transfer((address >> 8) & 0xFF);
-  _spi->transfer(address & 0xFF);
-
-  data |= ((uint32_t)_spi->transfer(0x00) << 24);
-  data |= ((uint32_t)_spi->transfer(0x00) << 16);
-  data |= ((uint32_t)_spi->transfer(0x00) << 8);
-  data |= (uint32_t)_spi->transfer(0x00);
-
-  digitalWrite(_cs, HIGH);
-  _spi->endTransaction();
-
-  return data;
 }

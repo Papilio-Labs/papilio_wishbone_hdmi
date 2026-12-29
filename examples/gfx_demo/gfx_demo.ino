@@ -9,7 +9,7 @@
   - Bitmaps and sprites
   
   Hardware:
-  - Papilio Arcade board with ESP32-S3 and FPGA
+  - Papilio RetroCade board with ESP32-S3 and FPGA
   - HDMI display connected
 */
 
@@ -17,10 +17,10 @@
 #include <HQVGA_GFX.h>
 
 // SPI Pin Configuration
-#define SPI_CLK   12
-#define SPI_MOSI  11
-#define SPI_MISO  9
-#define SPI_CS    10
+#define SPI_CLK   1
+#define SPI_MOSI  2
+#define SPI_MISO  4
+#define SPI_CS    3
 
 // Create GFX display object
 HQVGA_GFX display;
@@ -120,7 +120,7 @@ void demoText() {
   display.setTextColor(HQVGA_GFX::WHITE);
   display.setTextSize(1);
   display.setCursor(20, 10);
-  display.print("Papilio Arcade");
+  display.print("Papilio RetroCade");
   
   display.setTextColor(HQVGA_GFX::YELLOW);
   display.setTextSize(2);

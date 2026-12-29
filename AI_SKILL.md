@@ -7,7 +7,7 @@
 
 `papilio_wishbone_hdmi` provides HDMI 720p video output for Papilio FPGA boards via a Wishbone-over-SPI interface. It supports:
 - **Test patterns**: color bars, grid, grayscale
-- **Text mode**: 80×30 character display, 16 fg/bg colors, 8×8 VGA font
+- **Text mode**: 80×26 character display, 16 fg/bg colors, 8×8 VGA font
 - **Framebuffer**: 160×120 RGB332 scaled to 720p with 6× nearest-neighbor scaling
 - **CLI plugin**: `hdmi` command group via `papilio_os`
 
@@ -20,8 +20,11 @@ All three video modes are selectable at runtime via a single Wishbone register.
 ### Open-Source TMDS Path (Recommended)
 
 ```
-ESP32 (SPI) -> WishboneSPI -> [video_top_modular] -> HDMI TMDS output
+ESP32 (SPI, GPIO 1-4) -> WishboneSPI -> pwb_wb_system -> EXT_CONNECT papilio_hdmi_wb (0x2000, 32 KB) -> [video_top_modular] -> HDMI TMDS output
 ```
+
+Bus placement: extended tier, `BASE_ADDR` 0x2000, window 0x2000-0x9FFF. SDRAM/DDR3 are large tier (0x01_0000 and up), so no overlap; 0xA000-0xFFFF is free for another extended-tier peripheral (use `EXT_SLOT_CONNECT` and the ext router). Firmware: `PapilioHdmi hdmi(PAPILIO_HDMI_BASE_ADDR);` after `wishboneInit()`. SPI pins are GPIO 1 (CLK), 2 (MOSI), 3 (CS), 4 (MISO); never 10-13.
+Copy `gateware/constraints/papilio_retrocade.cst` into the project (library constraints are not added automatically).
 
 The canonical top-level is `video_top_modular.v`. It uses:
 - `hdmi_phy_720p.v` — shared PHY (PLL, timing, TMDS encoder, ELVDS serializers)
@@ -73,7 +76,7 @@ New code should use `PapilioHdmi`. Existing code using `HDMIController` directly
 |---------|------|--------|---------|-------------|
 | 0x0020 | TEXT_CONTROL | R/W | 0x00 | Bit 0: clear screen, Bit 1: cursor enable |
 | 0x0021 | TEXT_CURSOR_X | R/W | 0 | Cursor X (0–79) |
-| 0x0022 | TEXT_CURSOR_Y | R/W | 0 | Cursor Y (0–29) |
+| 0x0022 | TEXT_CURSOR_Y | R/W | 0 | Cursor Y (0–25) |
 | 0x0023 | TEXT_ATTR | R/W | 0x07 | `[7:4]`=bg color, `[3:0]`=fg color |
 | 0x0024 | TEXT_CHAR | W | — | Write char at cursor (auto-advance cursor) |
 | 0x0025 | TEXT_ATTR_WR | W | — | Write attribute at cursor |
@@ -84,7 +87,7 @@ New code should use `PapilioHdmi`. Existing code using `HDMIController` directly
 | 0x002A | TEXT_FONT_ADDR | W | — | Custom font slot address (0–63) |
 | 0x002B | TEXT_FONT_DATA | W | — | Custom font data byte |
 
-#### Framebuffer (0x0100–0x7FFF)
+#### Framebuffer (0x0100–0x4BFF)
 
 | Address | Description |
 |---------|-------------|
@@ -152,7 +155,9 @@ hdmi.clearScreen();
 hdmi.writeString("Hello!");
 ```
 
-### CLI Commands (when ENABLE_PAPILIO_OS defined)
+### CLI Commands (when ENABLE_PAPILIO_OS is a build flag, papilio_os >= 0.3.0)
+
+The plugin may be a global (`PapilioHdmiOS hdmiOs(&hdmi);`). Call `PapilioOS.handle()` from `loop()`. Commands carry argument specs and read-only flags (`hdmi status` and `hdmi help` are read-only), so `PapilioOS.execute()` / `describeJson()` can drive them from code. `hdmi tutorial` is non-blocking.
 
 ```
 hdmi status              - Show mode, resolution, cursor position
@@ -163,7 +168,8 @@ hdmi pattern 3           - Text mode (alias for enableTextMode)
 hdmi text <message>      - Write text (auto-enables text mode)
 hdmi clear               - Clear screen
 hdmi color <fg> [bg]     - Set text colors (0-15)
-hdmi cursor <x> <y>      - Set cursor position
+hdmi cursor <x> <y>      - Set cursor position (x 0-79, y 0-25)
+hdmi fb [bars|clear [c]|pixel x y c|fill x y w h c] - Framebuffer mode (160x120 RGB332)
 hdmi tutorial            - Interactive walkthrough
 hdmi help                - All commands
 ```
@@ -234,7 +240,7 @@ wb_video_testpattern u_tp (
 | `O_tmds_data_p[1]` (Green) | T11, P11 | LVCMOS33D |
 | `O_tmds_data_p[2]` (Red) | R11, T12 | LVCMOS33D |
 
-Constraint file: `gateware/constraints/hdmi_papilio_retrocade.cst`
+Constraint file: `gateware/constraints/papilio_retrocade.cst`
 
 **Important:** Uses LVCMOS33D (3.3V differential). Declare one `IO_LOC` for each P and N port and `IO_PORT` on the P ports only; this builds with Gowin EDA and the open-source flow.
 
@@ -265,7 +271,7 @@ Constraint file: `gateware/constraints/hdmi_papilio_retrocade.cst`
 
 ### No video output
 - Check `I_clk` is 27MHz; the rPLL expects exactly 27MHz
-- Verify TMDS pin assignments match `hdmi_papilio_retrocade.cst`
+- Verify TMDS pin assignments match `papilio_retrocade.cst`
 - Check the constraint uses LVCMOS33D and the schematic pairs (D0 is P8/T8, not M6)
 - Run `hdmi status` to confirm firmware is responding
 
@@ -298,7 +304,10 @@ Constraint file: `gateware/constraints/hdmi_papilio_retrocade.cst`
 | `src/HQVGA.h` / `.cpp` | 240×160 HQVGA framebuffer API |
 | `src/HDMILiquidCrystal.h` / `.cpp` | LCD-compatible text API |
 | `gateware/video_top_modular.v` | Canonical FPGA top-level |
+| `gateware/papilio_hdmi_wb.v` | Papilio bus wrapper (`EXT_CONNECT`, 0x2000) |
+| `gateware/archive/` | Retired modules (not built) and the Gowin DVI IP |
 | `gateware/hdmi_phy_720p.v` | HDMI physical layer |
-| `gateware/constraints/hdmi_papilio_retrocade.cst` | Retrocade pin assignments |
-| `tests/sim/` | Simulation testbenches |
+| `gateware/constraints/papilio_retrocade.cst` | Retrocade pin assignments |
+| `tests/sim/` | Simulation testbenches (one or more per video mode) |
+| `tests/hw/` | ESP32 hardware test, reference FPGA design, screen capture script |
 | `examples/HdmiCLI/` | Standard CLI example |

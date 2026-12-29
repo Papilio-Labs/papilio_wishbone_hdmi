@@ -43,7 +43,7 @@ module video_top_modular
 //   0x0000-0x000F : Mode control (this module)
 //   0x0010-0x001F : Test pattern registers
 //   0x0020-0x00FF : Text mode registers + char RAM
-//   0x0100-0x7FFF : Framebuffer (word-aligned: pixel_addr * 4)
+//   0x0100-0x4BFF : Framebuffer, one byte per pixel (160 x 120 = 0x4B00 bytes); 0x4C00-0x7FFF unused
 
 localparam ADDR_MODE_CTRL   = 16'h0000;
 localparam ADDR_TP_BASE     = 16'h0010;

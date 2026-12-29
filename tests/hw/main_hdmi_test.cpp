@@ -1,0 +1,131 @@
+// Hardware test for papilio_wishbone_hdmi on the Papilio RetroCade.
+// FPGA: tests/hw/fpga (register block slot 0, HDMI on the extended tier at 0x2000).
+// SPI pins: GPIO 1 (CLK), 2 (MOSI), 3 (CS), 4 (MISO). Never use GPIO 10-13.
+//
+// Part 1 checks the registers of all three video modes through the bridge.
+// Part 2 shows each mode for SHOW_MS and prints "SHOW:<name>" so a capture script can grab the screen
+// (tests/hw/capture_modes.py); it then starts over.
+#include <Arduino.h>
+#include <SPI.h>
+#include <WishboneSPI.h>
+#include <PapilioHdmi.h>
+#include <PapilioHdmiOS.h>
+
+#define SPI_CLK   1
+#define SPI_MOSI  2
+#define SPI_CS    3
+#define SPI_MISO  4
+#define SHOW_MS   7000
+
+SPIClass fpgaSPI;
+PapilioHdmi hdmi(PAPILIO_HDMI_BASE_ADDR);
+#ifdef ENABLE_PAPILIO_OS
+PapilioHdmiOS hdmiOs(&hdmi);
+#endif
+
+static uint32_t gPass = 0, gFail = 0;
+
+static void check(const char* what, uint32_t got, uint32_t want) {
+  if (got == want) {
+    gPass++;
+  } else {
+    gFail++;
+    Serial.printf("[FAIL] %s: got 0x%02lX want 0x%02lX\n", what, (unsigned long)got, (unsigned long)want);
+  }
+}
+
+static void runRegisters() {
+  gPass = gFail = 0;
+  HDMIController* c = hdmi.controller();
+
+  // Mode register and the three modes
+  hdmi.setPattern(0);
+  check("mode after setPattern", hdmi.getVideoMode(), VIDEO_MODE_TEST_PATTERN);
+  for (uint8_t p = 0; p < 3; p++) {
+    hdmi.setPattern(p);
+    char n[32]; snprintf(n, sizeof(n), "pattern %u readback", p);
+    check(n, hdmi.getPattern(), p);
+  }
+  hdmi.enableTextMode();
+  check("text mode selected", hdmi.getVideoMode(), VIDEO_MODE_TEXT);
+  hdmi.enableFramebuffer();
+  check("framebuffer mode selected", hdmi.getVideoMode(), VIDEO_MODE_FRAMEBUFFER);
+  hdmi.setPattern(1);
+  hdmi.disableTextMode();
+  check("back to test pattern", hdmi.getVideoMode(), VIDEO_MODE_TEST_PATTERN);
+
+  // Text mode: cursor registers
+  hdmi.enableTextMode();
+  hdmi.clearScreen();
+  hdmi.setCursor(12, 5);
+  check("cursor x", hdmi.getCursorX(), 12);
+  check("cursor y", hdmi.getCursorY(), 5);
+  hdmi.setCursor(79, 25);
+  check("cursor x max", hdmi.getCursorX(), 79);
+  check("cursor y max", hdmi.getCursorY(), 25);
+  hdmi.setCursor(0, 0);
+  hdmi.print("AB");
+  check("cursor advances", hdmi.getCursorX(), 2);
+
+  // Framebuffer: pixels written through the bridge read back
+  hdmi.enableFramebuffer();
+  hdmi.clearFramebuffer(0x00);
+  hdmi.setPixel(0, 0, 0xE0);
+  hdmi.setPixel(159, 119, 0x1C);
+  hdmi.setPixel(80, 60, 0x03);
+  check("fb pixel (0,0)", c->wishboneRead8(FB_BASE_ADDR + 0), 0xE0);
+  check("fb pixel (159,119)", c->wishboneRead8(FB_BASE_ADDR + 119 * 160 + 159), 0x1C);
+  check("fb pixel (80,60)", c->wishboneRead8(FB_BASE_ADDR + 60 * 160 + 80), 0x03);
+  hdmi.fillRect(10, 10, 4, 4, 0xFF);
+  check("fb fill inside", c->wishboneRead8(FB_BASE_ADDR + 12 * 160 + 12), 0xFF);
+  check("fb fill outside", c->wishboneRead8(FB_BASE_ADDR + 14 * 160 + 14), 0x00);
+
+  Serial.printf("papilio_wishbone_hdmi hw: passed=%lu failed=%lu\n", (unsigned long)gPass, (unsigned long)gFail);
+  Serial.println(gFail == 0 ? "RESULT: PASS" : "RESULT: FAIL");
+}
+
+static void showModes() {
+  Serial.println("SHOW:test-pattern-bars");
+  hdmi.setPattern(0); delay(SHOW_MS);
+  Serial.println("SHOW:test-pattern-grid");
+  hdmi.setPattern(1); delay(SHOW_MS);
+  Serial.println("SHOW:test-pattern-gray");
+  hdmi.setPattern(2); delay(SHOW_MS);
+
+  Serial.println("SHOW:text");
+  hdmi.enableTextMode();
+  hdmi.clearScreen();
+  hdmi.setTextColor(HDMI_COLOR_YELLOW, HDMI_COLOR_BLUE);
+  hdmi.setCursor(0, 0);
+  hdmi.println(" papilio_wishbone_hdmi - text mode 80x26 ");
+  hdmi.setTextColor(HDMI_COLOR_WHITE, HDMI_COLOR_BLACK);
+  hdmi.setCursor(0, 2);
+  hdmi.println("Colours:");
+  for (uint8_t c = 0; c < 16; c++) { hdmi.setTextColor(c, HDMI_COLOR_BLACK); hdmi.writeChar('#'); }
+  hdmi.setTextColor(HDMI_COLOR_LIGHT_GREEN, HDMI_COLOR_BLACK);
+  hdmi.setCursor(0, 25);
+  hdmi.print("last row (25)");
+  delay(SHOW_MS);
+
+  Serial.println("SHOW:framebuffer");
+  hdmi.enableFramebuffer();
+  hdmi.drawColorBars();
+  hdmi.fillRect(40, 30, 80, 60, 0x1C);
+  hdmi.fillRect(60, 45, 40, 30, 0xE0);
+  delay(SHOW_MS);
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+  Serial.println("\n=== papilio_wishbone_hdmi hardware test ===");
+  fpgaSPI.begin(SPI_CLK, SPI_MISO, SPI_MOSI, SPI_CS);
+  wishboneInit(&fpgaSPI, SPI_CS);
+  hdmi.begin();
+  runRegisters();
+}
+
+void loop() {
+  showModes();
+  runRegisters();
+}
