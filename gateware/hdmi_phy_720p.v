@@ -22,8 +22,12 @@
 
 module hdmi_phy_720p
 #(
-    // 0 = DVI (tmds_encoder.v, picture only), 1 = HDMI with audio (papilio_hdmi_audio.v)
-    parameter ENABLE_AUDIO = 0
+    // 1 = HDMI with audio from the I_pcm_* ports (papilio_hdmi_audio.v)
+    parameter ENABLE_AUDIO = 0,
+    // With ENABLE_AUDIO = 0: 1 (default) sends a plain HDMI stream (data islands with the AVI InfoFrame, no audio
+    // samples), 0 sends DVI (tmds_encoder.v, no data islands). Some HDMI capture devices lock onto DVI on only a
+    // few loads of a bitstream; the HDMI stream locks every time, so it is the default.
+    parameter HDMI_MODE = 1
 )
 (
     // Reference clock
@@ -175,7 +179,13 @@ assign O_active_y = active_y;
 wire [9:0] tmds_r, tmds_g, tmds_b;
 
 generate
-if (ENABLE_AUDIO) begin : g_audio
+if (ENABLE_AUDIO || HDMI_MODE) begin : g_audio
+    // Without ENABLE_AUDIO the audio inputs are tied off: no samples, the stream stays HDMI.
+    wire        aud_clk   = ENABLE_AUDIO ? I_audio_clk : pix_clk;
+    wire [15:0] aud_l     = ENABLE_AUDIO ? I_pcm_l : 16'd0;
+    wire [15:0] aud_r     = ENABLE_AUDIO ? I_pcm_r : 16'd0;
+    wire        aud_valid = ENABLE_AUDIO ? I_pcm_valid : 1'b0;
+    wire        aud_mute  = ENABLE_AUDIO ? I_audio_mute : 1'b0;
     papilio_hdmi_audio u_audio (
         .clk_pixel(pix_clk),
         .rst(~hdmi_rst_n),
@@ -185,11 +195,11 @@ if (ENABLE_AUDIO) begin : g_audio
         .rgb_de(I_rgb_de),
         .rgb_hs(I_rgb_hs),
         .rgb_vs(I_rgb_vs),
-        .audio_clk(I_audio_clk),
-        .pcm_l(I_pcm_l),
-        .pcm_r(I_pcm_r),
-        .pcm_valid(I_pcm_valid),
-        .mute(I_audio_mute),
+        .audio_clk(aud_clk),
+        .pcm_l(aud_l),
+        .pcm_r(aud_r),
+        .pcm_valid(aud_valid),
+        .mute(aud_mute),
         .status_toggle(O_audio_toggle),
         .samples_sent(O_audio_samples),
         .last_sample(O_audio_last),
@@ -326,6 +336,10 @@ OSER10 oser_clk (
 // open-source flow (Yosys + nextpnr-himbaechel + gowin_pack) refuses that on
 // true-LVDS pins and needs TLVDS_OBUF instead. Yosys predefines `YOSYS`, which
 // Gowin EDA does not, so no project setting is needed.
+// gowin_pack encodes TLVDS_OBUF as LVDS25 in a 1.2 V bank, which gives no picture on the
+// Retrocade. platform-gowin 1.4.0 and later packs TLVDS_OBUF outputs declared
+// IO_TYPE=LVCMOS33D the way Gowin EDA does (see its README, "HDMI outputs"), so the
+// constraints must say IO_TYPE=LVCMOS33D, as papilio_retrocade.cst does.
 `ifdef YOSYS
 `define PAPILIO_LVDS_OBUF TLVDS_OBUF
 `else

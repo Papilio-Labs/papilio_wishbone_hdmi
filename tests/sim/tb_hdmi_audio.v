@@ -15,7 +15,7 @@ module tb_hdmi_audio;
     .audio_clk(clk),.pcm_l(pcm_l),.pcm_r(right),.pcm_valid(pcm_valid),
     .O_tmds_clk_p(),.O_tmds_clk_n(),.O_tmds_data_p(),.O_tmds_data_n());
   // Without audio 0x0004-0x000F alias the mode register, so the audio register accesses stop here
-  papilio_hdmi_wb off(.clk(clk),.rst(rst),.wb_adr_i(adr),.wb_dat_i(dat),.wb_dat_o(rd0),.wb_sel_i(4'hF),
+  papilio_hdmi_wb #(.HDMI_MODE(0)) off(.clk(clk),.rst(rst),.wb_adr_i(adr),.wb_dat_i(dat),.wb_dat_o(rd0),.wb_sel_i(4'hF),
     .wb_we_i(we),.wb_cyc_i(cyc),.wb_stb_i(stb && adr < 16'h2004 | stb && adr >= 16'h2010),.wb_ack_o(ack0),
     .O_tmds_clk_p(),.O_tmds_clk_n(),.O_tmds_data_p(),.O_tmds_data_n());
 

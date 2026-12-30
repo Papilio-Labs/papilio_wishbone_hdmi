@@ -84,7 +84,12 @@ Retired sources kept for reference only. platform-gowin skips `gateware/archive/
 ## Audio
 
 `ENABLE_AUDIO` is a parameter of `papilio_hdmi_wb`, `video_top_modular` and `hdmi_phy_720p` (default 0). With 0 the audio
-ports may stay unconnected and the logic is the same as before.
+ports may stay unconnected and there is no audio.
+
+`HDMI_MODE` (same three modules, default 1, only matters with `ENABLE_AUDIO = 0`): 1 sends an HDMI stream without audio
+samples (data islands with the AVI InfoFrame, guard bands), 0 sends DVI as v0.3.0 and earlier did. In the board test an
+HDMI capture device locked onto the DVI stream on only about one load in five, with Gowin EDA builds as well as
+open-source ones, and onto the HDMI stream on every load. Use `HDMI_MODE = 0` only for a sink that wants DVI.
 
 - Input: signed 16-bit `pcm_l`, `pcm_r` with one `pcm_valid` clock per sample in the `audio_clk` domain, exactly 48 kHz on
   average and derived from the same crystal as the pixel clock (N = 6144 and CTS = 74250 are fixed).
