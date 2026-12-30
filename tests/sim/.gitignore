@@ -1,0 +1,5 @@
+*.vvp
+__pycache__/
+tb_hdmi_audio_on.txt
+tb_hdmi_audio_off.txt
+tb_hdmi_audio_480p.txt

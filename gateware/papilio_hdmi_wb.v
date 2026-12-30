@@ -22,11 +22,19 @@
 //   BASE_ADDR  – main-bus address of this peripheral (default 0x2000)
 //                Subtracted from wb_adr_i to give video_top_modular's
 //                internal 0x0000-based address space.
+//   ENABLE_AUDIO – 0 (default): picture only, the audio ports may stay unconnected.
+//                  1: HDMI with 16-bit stereo audio at 48 kHz. Connect audio_clk, pcm_l, pcm_r and pcm_valid
+//                  (one clock per stereo sample; exactly 48 kHz on average, derived from the 27 MHz clock):
+//
+//   `EXT_CONNECT(papilio_hdmi_wb #(.BASE_ADDR(16'h2000), .ENABLE_AUDIO(1)), u_hdmi),
+//       .audio_clk(clk), .pcm_l(pcm_l), .pcm_r(pcm_r), .pcm_valid(pcm_valid),
+//       .O_tmds_clk_p (O_tmds_clk_p), ...
 
 `default_nettype none
 
 module papilio_hdmi_wb #(
-    parameter [15:0] BASE_ADDR = 16'h2000
+    parameter [15:0] BASE_ADDR = 16'h2000,
+    parameter        ENABLE_AUDIO = 0
 ) (
     // Standard Papilio Wishbone interface (matches EXT_CONNECT macro)
     input  wire        clk,
@@ -39,6 +47,12 @@ module papilio_hdmi_wb #(
     input  wire        wb_cyc_i,
     input  wire        wb_stb_i,
     output wire        wb_ack_o,
+
+    // Audio input (ENABLE_AUDIO = 1), in the audio_clk domain
+    input  wire        audio_clk,
+    input  wire [15:0] pcm_l,          // signed
+    input  wire [15:0] pcm_r,          // signed
+    input  wire        pcm_valid,      // one clock per stereo sample
 
     // HDMI TMDS differential outputs
     output wire        O_tmds_clk_p,
@@ -76,7 +90,7 @@ module papilio_hdmi_wb #(
     // -------------------------------------------------------------------------
     // video_top_modular instantiation
     // -------------------------------------------------------------------------
-    video_top_modular u_video (
+    video_top_modular #(.ENABLE_AUDIO(ENABLE_AUDIO)) u_video (
         .I_clk        (clk),
         .I_rst_n      (~rst),          // active-low reset
         .I_wb_clk     (clk),
@@ -87,6 +101,10 @@ module papilio_hdmi_wb #(
         .I_wb_cyc     (wb_cyc_i && in_window),
         .O_wb_ack     (core_ack),
         .O_wb_dat     (dat_s2m_8),
+        .I_audio_clk  (audio_clk),
+        .I_pcm_l      (pcm_l),
+        .I_pcm_r      (pcm_r),
+        .I_pcm_valid  (pcm_valid),
         .O_tmds_clk_p (O_tmds_clk_p),
         .O_tmds_clk_n (O_tmds_clk_n),
         .O_tmds_data_p(O_tmds_data_p),

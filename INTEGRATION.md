@@ -10,6 +10,7 @@ HDMI 720p video output for the Papilio RetroCade, controlled from the ESP32 over
 | Bus address | Content |
 |-------------|---------|
 | `0x2000` + `0x0000-0x000F` | Video mode register (0 = test pattern, 1 = text, 2 = framebuffer) |
+| `0x2000` + `0x0004-0x000D` | Audio registers, only with `ENABLE_AUDIO = 1` |
 | `0x2000` + `0x0010-0x001F` | Test pattern registers |
 | `0x2000` + `0x0020-0x00FF` | Text mode registers and character RAM |
 | `0x2000` + `0x0100-0x4BFF` | Framebuffer, 160 x 120 RGB332, one byte per pixel |
@@ -71,7 +72,7 @@ text mode and single `setPixel()` writes work in either setup.
 
 ```ini
 build_flags = -DENABLE_PAPILIO_OS      ; must be a build flag, not a #define in the sketch
-lib_deps    = https://github.com/Papilio-Labs/papilio_os.git#v0.3.0
+lib_deps    = https://github.com/Papilio-Labs/papilio_os.git#v0.4.0
 ```
 
 ```cpp
@@ -102,7 +103,8 @@ With a second extended-tier peripheral use `EXT_SLOT_CONNECT` and the router (`N
 `EXT_SIZES = 16'h8000` for the HDMI entry); see `papilio_wishbone_bus`.
 
 Copy `gateware/constraints/papilio_retrocade.cst` into your project's `fpga/constraints/` (platform-gowin does not
-add library constraint files for you). The design needs a 27 MHz `clk_27mhz` and produces the 74.25 MHz pixel clock
+add library constraint files for you). For the Gowin toolchain put all pins of the project in **one** `.cst` file: Gowin
+EDA reads only one of several and places the other pins anywhere, without an error (no picture). The design needs a 27 MHz `clk_27mhz` and produces the 74.25 MHz pixel clock
 and 371.25 MHz TMDS bit clock with the PLL (`TMDS_rPLL.v`).
 
 `tests/hw/fpga` (project sources in `tests/hw/fpga/fpga/`) is a complete reference design (register block in slot 0 plus HDMI), buildable with the open-source

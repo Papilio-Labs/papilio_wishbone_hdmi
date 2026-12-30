@@ -25,7 +25,7 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # Locate papilio_dev_tools/scripts on the Python path
 # ---------------------------------------------------------------------------
-_this_dir   = Path(__file__).parent          # tests/sim/
+_this_dir   = Path(__file__).resolve().parent          # tests/sim/
 _lib_root   = _this_dir.parent.parent        # papilio_wishbone_hdmi/
 _dev_tools  = _lib_root.parent / "papilio_dev_tools" / "scripts"
 
@@ -44,8 +44,23 @@ except ImportError:
 # ---------------------------------------------------------------------------
 GATEWARE_DIR = _lib_root / "gateware"
 
+# The HDMI audio testbenches use the complete block
+HDMI_SOURCES = ([str(p) for p in sorted(GATEWARE_DIR.glob("*.v"))]
+                + [str(p) for p in sorted((GATEWARE_DIR / "third_party" / "hdl-util-hdmi").glob("*.v"))]
+                + [str(_this_dir / "hdmi_primitives_stub.v")])
+
+# Arguments for decode_hdmi.py after a testbench that writes TMDS words
+DECODE_AFTER = {
+    "tb_hdmi_audio.v": ["tb_hdmi_audio_on.txt", "--off", "tb_hdmi_audio_off.txt", "--muted-tail"],
+    "tb_hdmi_audio_480p.v": ["tb_hdmi_audio_480p.txt", "--mode", "480p"],
+}
+
 # Modules under test — add the DUT sources for each testbench
 TESTBENCH_SOURCES = {
+    "tb_hdmi_audio.v": HDMI_SOURCES,
+    "tb_hdmi_audio_480p.v": HDMI_SOURCES,
+    "tb_hdmi_audio_off.v": HDMI_SOURCES,
+    "tb_hdmi_audio_reset.v": HDMI_SOURCES,
     "tb_font_rom.v": [
         str(GATEWARE_DIR / "char_ram_8x8.v"),
     ],
@@ -105,13 +120,21 @@ def run_testbench(testbench: Path, oss_cad_path) -> bool:
     if not success:
         return False
 
-    return run_sim.run_simulation(output, oss_cad_path=oss_cad_path)
+    if not run_sim.run_simulation(output, oss_cad_path=oss_cad_path):
+        return False
+    if testbench.name in DECODE_AFTER:
+        decoder = [sys.executable, str(_this_dir / "decode_hdmi.py")] + DECODE_AFTER[testbench.name]
+        return subprocess.run(decoder, cwd=str(_this_dir)).returncode == 0
+    return True
 
 
 def main():
     print("=" * 60)
     print("papilio_wishbone_hdmi — Simulation Test Runner")
     print("=" * 60)
+
+    # Testbenches write their dump files to the current directory
+    os.chdir(_this_dir)
 
     # Set up environment (finds OSS CAD Suite)
     oss_cad_path = run_sim.setup_environment()

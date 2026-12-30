@@ -15,7 +15,7 @@
  * Build flags for CLI mode (must be a build flag, not a #define in the sketch,
  * because the library plugin code is compiled separately):
  *   build_flags = -DENABLE_PAPILIO_OS
- *   lib_deps    = papilio_os (>=0.3.0)
+ *   lib_deps    = papilio_os (>=0.4.0)
  *
  * CLI commands (when ENABLE_PAPILIO_OS is defined):
  *   hdmi tutorial        - Interactive walkthrough

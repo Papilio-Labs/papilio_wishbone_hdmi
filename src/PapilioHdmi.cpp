@@ -126,6 +126,39 @@ bool PapilioHdmi::waitForFPGA(unsigned long timeoutMs) {
 }
 
 // ---------------------------------------------------------------------------
+// Audio over HDMI
+// ---------------------------------------------------------------------------
+
+bool PapilioHdmi::hasAudio() {
+    // Without audio this address reads the mode register (0-3), so bit 7 is 0
+    return _ctrl && (_ctrl->wishboneRead8(PAPILIO_HDMI_REG_AUDIO_STATUS) & 0x80);
+}
+
+bool PapilioHdmi::setAudioMute(bool mute) {
+    // Without audio a write here would change the video mode: check first
+    if (!hasAudio()) return false;
+    _ctrl->wishboneWrite8(PAPILIO_HDMI_REG_AUDIO_CTRL, mute ? 1 : 0);
+    return true;
+}
+
+PapilioHdmiAudioStatus PapilioHdmi::getAudioStatus() {
+    PapilioHdmiAudioStatus s = {};
+    if (!_ctrl) return s;
+    uint8_t flags = _ctrl->wishboneRead8(PAPILIO_HDMI_REG_AUDIO_STATUS);
+    if (!(flags & 0x80)) return s;
+    s.builtIn = true;
+    s.active  = flags & 0x02;
+    s.muted   = flags & 0x01;
+    // The first read (0x0006) freezes the other seven bytes
+    uint8_t b[8];
+    for (uint8_t i = 0; i < 8; i++) b[i] = _ctrl->wishboneRead8(PAPILIO_HDMI_REG_AUDIO_COUNT + i);
+    s.samples   = (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
+    s.lastLeft  = (int16_t)(b[4] | b[5] << 8);
+    s.lastRight = (int16_t)(b[6] | b[7] << 8);
+    return s;
+}
+
+// ---------------------------------------------------------------------------
 // RGB LED helpers
 // ---------------------------------------------------------------------------
 

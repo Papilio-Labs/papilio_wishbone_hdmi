@@ -24,6 +24,14 @@ The HDMI gateware uses a **modular architecture** — include only the video mod
 | `wb_video_text.v` | 80x26 text mode, 16 colors, cursor, auto-advance | ~10KB |
 | `wb_video_framebuffer.v` | 160x120 RGB332 → 720p with 6× scaling | ~20KB |
 
+### Audio (Only With `ENABLE_AUDIO = 1`)
+
+| File | Description |
+|------|-------------|
+| `papilio_hdmi_audio.v` | HDMI encoder with audio: preambles, guard bands, one data island per line, clock crossing. Takes the place of the three `tmds_encoder.v` in the PHY |
+| `papilio_hdmi_tone.v` | 1 kHz, 48 kHz test source for the `pcm_*` ports |
+| `third_party/hdl-util-hdmi/` | Packets, BCH ECC, TMDS/TERC4 coding from hdl-util/hdmi (Sameer Puri, MIT); see `NOTICE` there |
+
 ### Support Modules
 
 | File | Description |
@@ -73,6 +81,23 @@ Retired sources kept for reference only. platform-gowin skips `gateware/archive/
 - **Wishbone Interface**: 16-bit address space, 8-bit data
 - **Gowin Primitives**: Uses rPLL, CLKDIV, OSER10, ELVDS_OBUF (standard Gowin primitives, not encrypted IP)
 
+## Audio
+
+`ENABLE_AUDIO` is a parameter of `papilio_hdmi_wb`, `video_top_modular` and `hdmi_phy_720p` (default 0). With 0 the audio
+ports may stay unconnected and the logic is the same as before.
+
+- Input: signed 16-bit `pcm_l`, `pcm_r` with one `pcm_valid` clock per sample in the `audio_clk` domain, exactly 48 kHz on
+  average and derived from the same crystal as the pixel clock (N = 6144 and CTS = 74250 are fixed).
+- Per line one data island of 4 packets (720p has room for 7 after HSYNC): audio samples, clock regeneration (1000 per
+  second), and per field the AVI (VIC 4, full-range RGB, IT content), audio (2 channels) and SPD ("Papilio", "Retrocade") InfoFrames.
+- 480p at 27 MHz: `papilio_hdmi_audio #(.VIDEO_ID_CODE(3), .ACR_CTS(27000), .NUM_PACKETS(2), .SYNC_ACTIVE_LOW(1))`. It is
+  simulated, but this library has no 480p PHY.
+- The picture leaves the encoder 13 pixel clocks later than without audio, on all channels alike.
+- Timing: the status words cross from the pixel clock to the bus clock behind a toggle and are stable for thousands of
+  clocks when they are taken. The samples and the mute bit cross the other way in the same manner. Gowin EDA
+  treats the two clocks as related and can list these paths (`last_sample_*`, `samples_sent_*` to `g_audio_regs` as hold,
+  `pcm_hold_*`, `mute` to `u_audio` as setup violations); they are false paths.
+
 ## Clock Requirements
 
 - **Input**: 27MHz reference clock (`I_clk`)
@@ -85,6 +110,19 @@ Retired sources kept for reference only. platform-gowin skips `gateware/archive/
 | Address | Register | Access | Description |
 |---------|----------|--------|-------------|
 | 0x0000 | VIDEO_MODE | R/W | Video mode: `0`=test-pattern, `1`=text, `2`=framebuffer |
+
+### Audio (0x0004–0x000D, only with `ENABLE_AUDIO = 1`)
+
+| Address | Register | Access | Description |
+|---------|----------|--------|-------------|
+| 0x0004 | AUDIO_CTRL | R/W | Bit 0: mute (silent samples, the link stays HDMI with audio) |
+| 0x0005 | AUDIO_STATUS | R | Bit 7: audio is built in, bit 1: samples are being sent, bit 0: muted |
+| 0x0006-0x0009 | AUDIO_COUNT | R | Stereo samples sent, 32 bits, low byte first |
+| 0x000A-0x000D | AUDIO_LAST | R | Last sample sent (after mute), updated once per packet of 4 samples: left low, left high, right low, right high |
+
+Reading 0x0006 freezes 0x0006-0x000D, so read it first and the bytes belong together. Without `ENABLE_AUDIO` the
+addresses 0x0001-0x000F alias VIDEO_MODE as before: a write to 0x0004 changes the video mode, and 0x0005 reads 0-3
+(bit 7 = 0). `PapilioHdmi` checks that bit before it touches the audio registers.
 
 ### Test Pattern (0x0010–0x001F)
 

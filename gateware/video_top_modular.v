@@ -14,6 +14,11 @@
 // ==============================================================================
 
 module video_top_modular
+#(
+    // 1 = HDMI with audio from the I_pcm_* ports (papilio_hdmi_audio.v) and the audio registers at 0x0004-0x000D.
+    // 0 = picture only (DVI), as before: the audio ports are ignored.
+    parameter ENABLE_AUDIO = 0
+)
 (
     // System
     input             I_clk           , // 27MHz system clock
@@ -29,6 +34,12 @@ module video_top_modular
     output            O_wb_ack        ,
     output     [7:0]  O_wb_dat        ,
     
+    // Audio input, only used with ENABLE_AUDIO = 1: signed 16-bit samples, exactly 48 kHz on average
+    input             I_audio_clk     ,
+    input      [15:0] I_pcm_l         ,
+    input      [15:0] I_pcm_r         ,
+    input             I_pcm_valid     , // one clock per stereo sample
+    
     // HDMI output
     output            O_tmds_clk_p    ,
     output            O_tmds_clk_n    ,
@@ -40,7 +51,7 @@ module video_top_modular
 // Address decoding for video sub-modules
 // ==============================================================================
 // Address map:
-//   0x0000-0x000F : Mode control (this module)
+//   0x0000-0x000F : Mode control (this module); with ENABLE_AUDIO = 1, 0x0004-0x000D are the audio registers
 //   0x0010-0x001F : Test pattern registers
 //   0x0020-0x00FF : Text mode registers + char RAM
 //   0x0100-0x4BFF : Framebuffer, one byte per pixel (160 x 120 = 0x4B00 bytes); 0x4C00-0x7FFF unused
@@ -81,7 +92,11 @@ wire phy_de, phy_hs, phy_vs;
 reg [7:0] rgb_r, rgb_g, rgb_b;
 reg       rgb_de, rgb_hs, rgb_vs;
 
-hdmi_phy_720p u_hdmi_phy
+wire        audio_mute;
+wire        audio_toggle_px, audio_active_px, audio_muted_px;
+wire [31:0] audio_samples_px, audio_last_px;
+
+hdmi_phy_720p #(.ENABLE_AUDIO(ENABLE_AUDIO)) u_hdmi_phy
 (
     .I_clk          (I_clk          ),
     .I_rst_n        (I_rst_n        ),
@@ -103,6 +118,17 @@ hdmi_phy_720p u_hdmi_phy
     .O_vs           (phy_vs         ),
     .O_active_x     (active_x       ),
     .O_active_y     (active_y       ),
+    
+    .I_audio_clk    (I_audio_clk    ),
+    .I_pcm_l        (I_pcm_l        ),
+    .I_pcm_r        (I_pcm_r        ),
+    .I_pcm_valid    (I_pcm_valid    ),
+    .I_audio_mute   (audio_mute     ),
+    .O_audio_toggle (audio_toggle_px),
+    .O_audio_samples(audio_samples_px),
+    .O_audio_last   (audio_last_px  ),
+    .O_audio_active (audio_active_px),
+    .O_audio_muted  (audio_muted_px ),
     
     .O_tmds_clk_p   (O_tmds_clk_p   ),
     .O_tmds_clk_n   (O_tmds_clk_n   ),
@@ -289,6 +315,8 @@ end
 // Mode register gets its own single-cycle ACK generator (mode_ack_r).
 
 reg mode_ack_r;
+wire       audio_reg_sel;   // 0x0004-0x000F with ENABLE_AUDIO = 1, never with ENABLE_AUDIO = 0
+wire [7:0] audio_reg_dat;
 reg [1:0] video_mode_reg;  // rename internal to avoid port collision
 
 always @(posedge I_wb_clk or negedge I_rst_n) begin
@@ -299,7 +327,7 @@ always @(posedge I_wb_clk or negedge I_rst_n) begin
         // Single-cycle ACK for mode register; guard prevents re-firing
         mode_ack_r <= wb_mode_sel && I_wb_stb && I_wb_cyc && !mode_ack_r;
         if (wb_mode_sel && I_wb_stb && I_wb_cyc && !mode_ack_r) begin
-            if (I_wb_we)
+            if (I_wb_we && !audio_reg_sel)
                 video_mode <= I_wb_dat[1:0];
         end
     end
@@ -312,9 +340,77 @@ assign O_wb_ack = wb_mode_sel ? mode_ack_r :
                   wb_fb_sel   ? fb_ack     : 1'b0;
 
 // Combinational DAT mux
-assign O_wb_dat = wb_mode_sel ? {6'b0, video_mode} :
+assign O_wb_dat = audio_reg_sel ? audio_reg_dat     :
+                  wb_mode_sel ? {6'b0, video_mode} :
                   wb_tp_sel   ? tp_dat              :
                   wb_text_sel ? text_dat            :
                   wb_fb_sel   ? fb_dat              : 8'd0;
+
+// ==============================================================================
+// Audio registers (ENABLE_AUDIO = 1 only)
+// ==============================================================================
+//   0x0004 AUDIO_CTRL    R/W  bit 0: mute (silent samples, the link stays HDMI with audio)
+//   0x0005 AUDIO_STATUS  R    bit 7: audio is built in, bit 1: samples are being sent, bit 0: muted
+//   0x0006-0x0009        R    AUDIO_COUNT, stereo samples sent, low byte first
+//   0x000A-0x000D        R    AUDIO_LAST, last sample sent (after mute): left low, left high, right low, right high
+// Reading 0x0006 takes a snapshot of 0x0006-0x000D, so read it first and the bytes belong together.
+// Without audio these addresses read the mode register (0-3), so bit 7 of 0x0005 tells the two apart.
+generate
+if (ENABLE_AUDIO) begin : g_audio_regs
+    assign audio_reg_sel = wb_mode_sel && (I_wb_adr[3:2] != 2'd0);
+    wire wb_access = audio_reg_sel && I_wb_stb && I_wb_cyc && !mode_ack_r;
+
+    reg        mute;
+    reg [2:0]  toggle_sync;
+    reg [1:0]  active_sync, muted_sync;
+    reg [63:0] live;            // {last sample, count} in the bus clock domain
+    reg [63:0] snapshot;
+    assign audio_mute = mute;
+
+    always @(posedge I_wb_clk or negedge I_rst_n) begin
+        if (!I_rst_n) begin
+            mute        <= 1'b0;
+            toggle_sync <= 3'd0;
+            active_sync <= 2'd0;
+            muted_sync  <= 2'd0;
+            live        <= 64'd0;
+            snapshot    <= 64'd0;
+        end else begin
+            // The status words hold for thousands of clocks after the toggle, so they are stable here
+            toggle_sync <= {toggle_sync[1:0], audio_toggle_px};
+            active_sync <= {active_sync[0], audio_active_px};
+            muted_sync  <= {muted_sync[0], audio_muted_px};
+            if (toggle_sync[2] ^ toggle_sync[1])
+                live <= {audio_last_px, audio_samples_px};
+            if (wb_access && I_wb_we && I_wb_adr[3:0] == 4'h4)
+                mute <= I_wb_dat[0];
+            if (wb_access && !I_wb_we && I_wb_adr[3:0] == 4'h6)
+                snapshot <= live;
+        end
+    end
+
+    reg [7:0] rd;
+    always @* begin
+        case (I_wb_adr[3:0])
+            4'h4:    rd = {7'd0, mute};
+            4'h5:    rd = {1'b1, 5'd0, active_sync[1], muted_sync[1]};
+            4'h6:    rd = snapshot[7:0];
+            4'h7:    rd = snapshot[15:8];
+            4'h8:    rd = snapshot[23:16];
+            4'h9:    rd = snapshot[31:24];
+            4'hA:    rd = snapshot[39:32];
+            4'hB:    rd = snapshot[47:40];
+            4'hC:    rd = snapshot[55:48];
+            4'hD:    rd = snapshot[63:56];
+            default: rd = 8'd0;
+        endcase
+    end
+    assign audio_reg_dat = rd;
+end else begin : g_no_audio_regs
+    assign audio_reg_sel = 1'b0;
+    assign audio_reg_dat = 8'd0;
+    assign audio_mute    = 1'b0;
+end
+endgenerate
 
 endmodule

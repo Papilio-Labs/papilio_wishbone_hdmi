@@ -25,6 +25,22 @@
 // The window is 32 KB: 0x2000-0x9FFF. The large tier (SDRAM/DDR, 0x01_0000 and up) is not touched.
 #define PAPILIO_HDMI_BASE_ADDR 0x2000
 
+// Audio registers (gateware built with ENABLE_AUDIO = 1; offsets in the HDMI window)
+#define PAPILIO_HDMI_REG_AUDIO_CTRL    0x0004  // bit 0: mute
+#define PAPILIO_HDMI_REG_AUDIO_STATUS  0x0005  // bit 7: built in, bit 1: samples being sent, bit 0: muted
+#define PAPILIO_HDMI_REG_AUDIO_COUNT   0x0006  // 32 bits, low byte first; reading it freezes 0x0006-0x000D
+#define PAPILIO_HDMI_REG_AUDIO_LAST    0x000A  // left, right: 16 bits each, low byte first
+
+// What the HDMI audio path is doing (see PapilioHdmi::getAudioStatus)
+struct PapilioHdmiAudioStatus {
+    bool     builtIn;       // gateware was built with ENABLE_AUDIO = 1; all other fields are 0 without it
+    bool     active;        // audio samples are being sent to the monitor
+    bool     muted;         // silent samples are sent
+    uint32_t samples;       // stereo samples sent since reset (48000 per second, wraps after about 24 hours)
+    int16_t  lastLeft;      // last sample sent (0 when muted), updated every 4 samples
+    int16_t  lastRight;
+};
+
 class PapilioHdmi {
 public:
     // Construct with the bus base address: PAPILIO_HDMI_BASE_ADDR (0x2000) when the gateware
@@ -113,6 +129,20 @@ public:
     static uint8_t rgb332(uint8_t r, uint8_t g, uint8_t b) {
         return HDMIController::rgb332(r, g, b);
     }
+
+    // -------------------------------------------------------------------------
+    // Audio over HDMI (gateware built with ENABLE_AUDIO = 1)
+    // -------------------------------------------------------------------------
+
+    // True when the loaded gateware sends audio
+    bool hasAudio();
+
+    // Mute sends silent samples, so the monitor does not lose the audio signal.
+    // Returns false (and changes nothing) when the gateware has no audio.
+    bool setAudioMute(bool mute);
+
+    // Sample counter, last sample and flags, all from the same moment
+    PapilioHdmiAudioStatus getAudioStatus();
 
     // -------------------------------------------------------------------------
     // RGB LED helpers (also exposed on HDMIController for convenience)
