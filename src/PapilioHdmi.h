@@ -37,7 +37,7 @@ struct PapilioHdmiAudioStatus {
     bool     active;        // audio samples are being sent to the monitor
     bool     muted;         // silent samples are sent
     uint32_t samples;       // stereo samples sent since reset (48000 per second, wraps after about 24 hours)
-    int16_t  lastLeft;      // last sample sent (0 when muted)
+    int16_t  lastLeft;      // last sample sent (0 when muted), updated every 4 samples
     int16_t  lastRight;
 };
 

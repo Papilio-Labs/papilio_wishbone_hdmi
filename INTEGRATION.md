@@ -103,7 +103,8 @@ With a second extended-tier peripheral use `EXT_SLOT_CONNECT` and the router (`N
 `EXT_SIZES = 16'h8000` for the HDMI entry); see `papilio_wishbone_bus`.
 
 Copy `gateware/constraints/papilio_retrocade.cst` into your project's `fpga/constraints/` (platform-gowin does not
-add library constraint files for you). The design needs a 27 MHz `clk_27mhz` and produces the 74.25 MHz pixel clock
+add library constraint files for you). For the Gowin toolchain put all pins of the project in **one** `.cst` file: Gowin
+EDA reads only one of several and places the other pins anywhere, without an error (no picture). The design needs a 27 MHz `clk_27mhz` and produces the 74.25 MHz pixel clock
 and 371.25 MHz TMDS bit clock with the PLL (`TMDS_rPLL.v`).
 
 `tests/hw/fpga` (project sources in `tests/hw/fpga/fpga/`) is a complete reference design (register block in slot 0 plus HDMI), buildable with the open-source

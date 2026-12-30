@@ -30,9 +30,12 @@ static uint32_t samplesPerSecond() {
   return (uint32_t)((uint64_t)(c1 - c0) * 1000000ULL / (t1 - t0));
 }
 
+// Highest sample seen. Reads are at random intervals, because the tone repeats every 1 ms. The register is updated once
+// per packet of 4 samples, so it only shows every 4th of the tone's 48 steps: 8231, 8161 or 7951 at the crest,
+// depending on where the tone started.
 static int32_t peak() {
   int32_t p = 0;
-  for (int i = 0; i < 400; i++) { PapilioHdmiAudioStatus s = hdmi.getAudioStatus(); p = max(p, (int32_t)abs(s.lastLeft)); delay(1); }
+  for (int i = 0; i < 1000; i++) { PapilioHdmiAudioStatus s = hdmi.getAudioStatus(); p = max(p, (int32_t)abs(s.lastLeft)); delayMicroseconds(esp_random() % 1000); }
   return p;
 }
 
@@ -49,7 +52,7 @@ static void runChecks() {
   uint32_t rate = samplesPerSecond();
   check("48000 samples per second", rate > 47900 && rate < 48100, rate);
   int32_t p = peak();
-  check("tone peak 8231 (-12 dBFS)", p > 8000 && p <= 8231, p);
+  check("tone peak 8231, 8161 or 7951 (-12 dBFS)", p == 8231 || p == 8161 || p == 7951, p);
   check("mute accepted", hdmi.setAudioMute(true), 0);
   delay(100);
   s = hdmi.getAudioStatus();

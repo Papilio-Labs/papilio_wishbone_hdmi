@@ -71,7 +71,7 @@ New code should use `PapilioHdmi`. Existing code using `HDMIController` directly
 | 0x0004 | AUDIO_CTRL | R/W | Bit 0: mute (silent samples, the link stays HDMI with audio) |
 | 0x0005 | AUDIO_STATUS | R | Bit 7: audio is built in, bit 1: samples are being sent, bit 0: muted |
 | 0x0006-0x0009 | AUDIO_COUNT | R | Stereo samples sent, 32 bits, low byte first |
-| 0x000A-0x000D | AUDIO_LAST | R | Last sample sent (after mute): left low, left high, right low, right high |
+| 0x000A-0x000D | AUDIO_LAST | R | Last sample sent (after mute), updated once per packet of 4 samples: left low, left high, right low, right high |
 
 Reading 0x0006 freezes 0x0006-0x000D, so read it first and the bytes belong together. Without `ENABLE_AUDIO` the
 addresses 0x0001-0x000F alias VIDEO_MODE as before: a write to 0x0004 changes the video mode, and 0x0005 reads 0-3

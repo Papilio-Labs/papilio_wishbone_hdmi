@@ -25,7 +25,7 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # Locate papilio_dev_tools/scripts on the Python path
 # ---------------------------------------------------------------------------
-_this_dir   = Path(__file__).parent          # tests/sim/
+_this_dir   = Path(__file__).resolve().parent          # tests/sim/
 _lib_root   = _this_dir.parent.parent        # papilio_wishbone_hdmi/
 _dev_tools  = _lib_root.parent / "papilio_dev_tools" / "scripts"
 
@@ -131,6 +131,9 @@ def main():
     print("=" * 60)
     print("papilio_wishbone_hdmi — Simulation Test Runner")
     print("=" * 60)
+
+    # Testbenches write their dump files to the current directory
+    os.chdir(_this_dir)
 
     # Set up environment (finds OSS CAD Suite)
     oss_cad_path = run_sim.setup_environment()

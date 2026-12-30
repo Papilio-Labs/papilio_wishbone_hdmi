@@ -94,8 +94,9 @@ ports may stay unconnected and the logic is the same as before.
   simulated, but this library has no 480p PHY.
 - The picture leaves the encoder 13 pixel clocks later than without audio, on all channels alike.
 - Timing: the status words cross from the pixel clock to the bus clock behind a toggle and are stable for thousands of
-  clocks when they are taken. Gowin EDA treats the two clocks as related and can list these paths (`last_sample_*`,
-  `samples_sent_*` to `g_audio_regs`) as small hold violations; they are false paths.
+  clocks when they are taken. The samples and the mute bit cross the other way in the same manner. Gowin EDA
+  treats the two clocks as related and can list these paths (`last_sample_*`, `samples_sent_*` to `g_audio_regs` as hold,
+  `pcm_hold_*`, `mute` to `u_audio` as setup violations); they are false paths.
 
 ## Clock Requirements
 
@@ -117,7 +118,7 @@ ports may stay unconnected and the logic is the same as before.
 | 0x0004 | AUDIO_CTRL | R/W | Bit 0: mute (silent samples, the link stays HDMI with audio) |
 | 0x0005 | AUDIO_STATUS | R | Bit 7: audio is built in, bit 1: samples are being sent, bit 0: muted |
 | 0x0006-0x0009 | AUDIO_COUNT | R | Stereo samples sent, 32 bits, low byte first |
-| 0x000A-0x000D | AUDIO_LAST | R | Last sample sent (after mute): left low, left high, right low, right high |
+| 0x000A-0x000D | AUDIO_LAST | R | Last sample sent (after mute), updated once per packet of 4 samples: left low, left high, right low, right high |
 
 Reading 0x0006 freezes 0x0006-0x000D, so read it first and the bytes belong together. Without `ENABLE_AUDIO` the
 addresses 0x0001-0x000F alias VIDEO_MODE as before: a write to 0x0004 changes the video mode, and 0x0005 reads 0-3

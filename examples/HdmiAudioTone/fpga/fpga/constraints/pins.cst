@@ -1,3 +1,28 @@
+// Papilio RetroCade pins for the HdmiAudioTone design: SPI bridge and HDMI.
+// All pins are in this one file, because the Gowin tools read only one .cst file of a project (the last in the list)
+// and place the pins of the others anywhere without an error.
+
+// Papilio RetroCade pins for the papilio_wishbone_hdmi hardware-test design (tests/hw/fpga)
+// HDMI pins come from gateware/constraints/papilio_retrocade.cst. SPI uses GPIO 1-4; never 10-13.
+
+// 27 MHz clock
+IO_LOC "clk_27mhz" H11;
+IO_PORT "clk_27mhz" PULL_MODE=UP IO_TYPE=LVCMOS33;
+
+// ESP32 GPIO1 (SPI CLK) -> A9
+IO_LOC "spi_sclk" A9;
+IO_PORT "spi_sclk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+// ESP32 GPIO2 (SPI MOSI) -> L12
+IO_LOC "spi_mosi" L12;
+IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+// ESP32 GPIO4 (SPI MISO) -> F10
+IO_LOC "spi_miso" F10;
+IO_PORT "spi_miso" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+// ESP32 GPIO3 (SPI CS) -> J11
+IO_LOC "spi_cs_n" J11;
+IO_PORT "spi_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+
 # Papilio Retrocade Constraint File
 # Module: papilio_wishbone_hdmi (video_top_modular)
 # Board: Papilio Retrocade (GW2A-18C)
