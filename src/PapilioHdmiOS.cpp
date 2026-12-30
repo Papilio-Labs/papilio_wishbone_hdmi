@@ -43,6 +43,9 @@ void PapilioHdmiOS::registerCommands() {
     PapilioOS.registerCommand("hdmi", "clear",    handleClear,    "Clear screen in text mode", nullptr, 0, false);
     PapilioOS.registerCommand("hdmi", "color",    handleColor,    "Set text colors (fg [bg] 0-15): hdmi color 15 0", colorArgs, 2, false);
     PapilioOS.registerCommand("hdmi", "cursor",   handleCursor,   "Set cursor position (x y): hdmi cursor 10 5", cursorArgs, 2, false);
+    static const PapilioArgSpec muteArg[] = {{"state", PAPILIO_ARG_STRING, false, "on (default) or off"}};
+    PapilioOS.registerCommand("hdmi", "audio",    handleAudio,    "Show HDMI audio status", nullptr, 0, true);
+    PapilioOS.registerCommand("hdmi", "mute",     handleMute,     "Mute HDMI audio: hdmi mute [on|off]", muteArg, 1, false);
     PapilioOS.registerCommand("hdmi", "fb",       handleFb,       "Framebuffer mode: hdmi fb [clear|pixel|fill|bars]", fbArg, 1, false);
     // Interactive tutorial: for people only, never listed or run in machine mode (papilio_os 0.4.0)
     PapilioOS.setHidden("hdmi", "tutorial");
@@ -89,6 +92,8 @@ void PapilioHdmiOS::handleHelp(int argc, char** argv) {
     PapilioOS.out().println("  hdmi fb clear [color]      - Clear framebuffer (color: RGB332 hex, default 0x00)");
     PapilioOS.out().println("  hdmi fb pixel <x> <y> <c> - Set pixel (x:0-159, y:0-119, c: RGB332)");
     PapilioOS.out().println("  hdmi fb fill <x> <y> <w> <h> <c> - Fill rectangle");
+    PapilioOS.out().println("  hdmi audio                 - Audio status (gateware with ENABLE_AUDIO = 1)");
+    PapilioOS.out().println("  hdmi mute [on|off]         - Mute the HDMI audio (silent samples)");
     PapilioOS.out().println("\nColor values (0-15):");
     PapilioOS.out().println("  0=Black  1=Blue    2=Green  3=Cyan");
     PapilioOS.out().println("  4=Red    5=Magenta 6=Brown  7=Lt.Gray");
@@ -377,6 +382,48 @@ void PapilioHdmiOS::handleFb(int argc, char** argv) {
 
     PapilioOS.out().println("Unknown fb subcommand. Options: bars, clear, pixel, fill");
     PapilioOS.out().println("Run 'hdmi help' for usage.");
+}
+
+// ===========================================================================
+// Audio
+// ===========================================================================
+
+void PapilioHdmiOS::handleAudio(int argc, char** argv) {
+    if (!_instance || !_instance->_device) {
+        PapilioOS.out().println("Error: HDMI device not initialized");
+        return;
+    }
+    PapilioHdmiAudioStatus s = _instance->_device->getAudioStatus();
+    if (!s.builtIn) {
+        PapilioOS.out().println("HDMI audio: not in this gateware (build papilio_hdmi_wb with ENABLE_AUDIO = 1)");
+        return;
+    }
+    PapilioOS.out().println("\nHDMI Audio Status:");
+    PapilioOS.out().println("  Format: 48 kHz, 16-bit stereo");
+    PapilioOS.out().printf("  Sending: %s\n", s.active ? "yes" : "no (no samples arrive)");
+    PapilioOS.out().printf("  Muted: %s\n", s.muted ? "yes" : "no");
+    PapilioOS.out().printf("  Samples sent: %lu\n", (unsigned long)s.samples);
+    PapilioOS.out().printf("  Last sample: L %d, R %d\n", s.lastLeft, s.lastRight);
+}
+
+void PapilioHdmiOS::handleMute(int argc, char** argv) {
+    if (!_instance || !_instance->_device) {
+        PapilioOS.out().println("Error: HDMI device not initialized");
+        return;
+    }
+    bool mute = true;
+    if (argc >= 2) {
+        if (strcmp(argv[1], "off") == 0) mute = false;
+        else if (strcmp(argv[1], "on") != 0) {
+            PapilioOS.out().println("Usage: hdmi mute [on|off]");
+            return;
+        }
+    }
+    if (!_instance->_device->setAudioMute(mute)) {
+        PapilioOS.out().println("Error: no HDMI audio in this gateware (build papilio_hdmi_wb with ENABLE_AUDIO = 1)");
+        return;
+    }
+    PapilioOS.out().println(mute ? "HDMI audio muted" : "HDMI audio on");
 }
 
 #endif // ENABLE_PAPILIO_OS

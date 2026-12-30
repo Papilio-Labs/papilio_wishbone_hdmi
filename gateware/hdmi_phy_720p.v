@@ -7,7 +7,7 @@
 // This module handles:
 //   - PLL clock generation (27MHz -> 371.25MHz serial, 74.25MHz pixel)
 //   - Video timing generation for 720p@60Hz
-//   - TMDS encoding (open source)
+//   - TMDS encoding (open source), or HDMI with audio when ENABLE_AUDIO = 1
 //   - 10:1 serialization
 //   - LVDS differential output
 //
@@ -21,6 +21,10 @@
 // ==============================================================================
 
 module hdmi_phy_720p
+#(
+    // 0 = DVI (tmds_encoder.v, picture only), 1 = HDMI with audio (papilio_hdmi_audio.v)
+    parameter ENABLE_AUDIO = 0
+)
 (
     // Reference clock
     input             I_clk           , // 27MHz reference clock
@@ -45,6 +49,18 @@ module hdmi_phy_720p
     output            O_vs            , // Vertical sync
     output     [11:0] O_active_x      , // Active area X coordinate
     output     [11:0] O_active_y      , // Active area Y coordinate
+    
+    // Audio input and status, only used with ENABLE_AUDIO = 1 (see papilio_hdmi_audio.v)
+    input             I_audio_clk     , // clock of the pcm_* ports
+    input      [15:0] I_pcm_l         , // signed samples, 48 kHz
+    input      [15:0] I_pcm_r         ,
+    input             I_pcm_valid     , // one clock per stereo sample
+    input             I_audio_mute    , // 1 = send silent samples
+    output            O_audio_toggle  , // changes with each update of the status below (pixel clock domain)
+    output     [31:0] O_audio_samples , // stereo samples sent
+    output     [31:0] O_audio_last    , // {right, left} of the last sample sent
+    output            O_audio_active  , // audio packets are being sent
+    output            O_audio_muted   ,
     
     // HDMI TMDS outputs
     output            O_tmds_clk_p    ,
@@ -158,38 +174,72 @@ assign O_active_y = active_y;
 // ==============================================================================
 wire [9:0] tmds_r, tmds_g, tmds_b;
 
-// Red channel encoder
-tmds_encoder enc_r (
-    .clk(pix_clk),
-    .rst(~hdmi_rst_n),
-    .video_active(I_rgb_de),
-    .data_in(I_rgb_r),
-    .c0(1'b0),
-    .c1(1'b0),
-    .tmds_out(tmds_r)
-);
+generate
+if (ENABLE_AUDIO) begin : g_audio
+    papilio_hdmi_audio u_audio (
+        .clk_pixel(pix_clk),
+        .rst(~hdmi_rst_n),
+        .rgb_r(I_rgb_r),
+        .rgb_g(I_rgb_g),
+        .rgb_b(I_rgb_b),
+        .rgb_de(I_rgb_de),
+        .rgb_hs(I_rgb_hs),
+        .rgb_vs(I_rgb_vs),
+        .audio_clk(I_audio_clk),
+        .pcm_l(I_pcm_l),
+        .pcm_r(I_pcm_r),
+        .pcm_valid(I_pcm_valid),
+        .mute(I_audio_mute),
+        .status_toggle(O_audio_toggle),
+        .samples_sent(O_audio_samples),
+        .last_sample(O_audio_last),
+        .audio_active(O_audio_active),
+        .mute_active(O_audio_muted),
+        .tmds_r(tmds_r),
+        .tmds_g(tmds_g),
+        .tmds_b(tmds_b)
+    );
+end else begin : g_dvi
+    assign O_audio_toggle  = 1'b0;
+    assign O_audio_samples = 32'd0;
+    assign O_audio_last    = 32'd0;
+    assign O_audio_active  = 1'b0;
+    assign O_audio_muted   = 1'b0;
 
-// Green channel encoder
-tmds_encoder enc_g (
-    .clk(pix_clk),
-    .rst(~hdmi_rst_n),
-    .video_active(I_rgb_de),
-    .data_in(I_rgb_g),
-    .c0(1'b0),
-    .c1(1'b0),
-    .tmds_out(tmds_g)
-);
+    // Red channel encoder
+    tmds_encoder enc_r (
+        .clk(pix_clk),
+        .rst(~hdmi_rst_n),
+        .video_active(I_rgb_de),
+        .data_in(I_rgb_r),
+        .c0(1'b0),
+        .c1(1'b0),
+        .tmds_out(tmds_r)
+    );
 
-// Blue channel encoder (carries sync signals)
-tmds_encoder enc_b (
-    .clk(pix_clk),
-    .rst(~hdmi_rst_n),
-    .video_active(I_rgb_de),
-    .data_in(I_rgb_b),
-    .c0(I_rgb_hs),
-    .c1(I_rgb_vs),
-    .tmds_out(tmds_b)
-);
+    // Green channel encoder
+    tmds_encoder enc_g (
+        .clk(pix_clk),
+        .rst(~hdmi_rst_n),
+        .video_active(I_rgb_de),
+        .data_in(I_rgb_g),
+        .c0(1'b0),
+        .c1(1'b0),
+        .tmds_out(tmds_g)
+    );
+
+    // Blue channel encoder (carries sync signals)
+    tmds_encoder enc_b (
+        .clk(pix_clk),
+        .rst(~hdmi_rst_n),
+        .video_active(I_rgb_de),
+        .data_in(I_rgb_b),
+        .c0(I_rgb_hs),
+        .c1(I_rgb_vs),
+        .tmds_out(tmds_b)
+    );
+end
+endgenerate
 
 // ==============================================================================
 // 10:1 Serialization using OSER10 primitives

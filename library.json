@@ -1,6 +1,6 @@
 {
   "name": "papilio_wishbone_hdmi",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "keywords": [
     "hdmi",
     "video",
@@ -9,9 +9,10 @@
     "papilio",
     "fpga",
     "720p",
-    "text-mode"
+    "text-mode",
+    "audio"
   ],
-  "description": "HDMI video output library for Papilio FPGA boards with 720p output, test patterns, text mode, framebuffer, and Wishbone/SPI interface.",
+  "description": "HDMI video output library for Papilio FPGA boards with 720p output, test patterns, text mode, framebuffer, optional 48 kHz stereo audio over HDMI, and Wishbone/SPI interface.",
   "repository": {
     "type": "git",
     "url": "https://github.com/Papilio-Labs/papilio_wishbone_hdmi.git"
@@ -49,6 +50,7 @@
       "src/*.h",
       "src/*.cpp",
       "gateware/*.v",
+      "gateware/third_party/**/*",
       "gateware/constraints/*.cst",
       "README.md",
       "AI_SKILL.md",
@@ -99,6 +101,93 @@
           "parameters": []
         },
         {
+          "name": "papilio_hdmi_audio",
+          "file": "gateware/papilio_hdmi_audio.v",
+          "description": "HDMI encoder with 48 kHz stereo audio, used when ENABLE_AUDIO = 1",
+          "parameters": [],
+          "dependencies": [
+            "hdlutil_tmds_channel",
+            "hdlutil_packet_assembler",
+            "hdlutil_packet_picker",
+            "hdlutil_audio_clock_regeneration_packet",
+            "hdlutil_audio_sample_packet",
+            "hdlutil_audio_info_frame",
+            "hdlutil_auxiliary_video_information_info_frame",
+            "hdlutil_source_product_description_info_frame"
+          ]
+        },
+        {
+          "name": "papilio_hdmi_tone",
+          "file": "gateware/papilio_hdmi_tone.v",
+          "description": "1 kHz test tone source for the pcm ports",
+          "parameters": [
+            {
+              "name": "CLK_HZ",
+              "default": "27000000"
+            },
+            {
+              "name": "SAMPLE_RATE",
+              "default": "48000"
+            }
+          ]
+        },
+        {
+          "name": "hdlutil_tmds_channel",
+          "file": "gateware/third_party/hdl-util-hdmi/tmds_channel.v",
+          "description": "From hdl-util/hdmi (Sameer Puri, MIT)",
+          "parameters": [],
+          "is_dependency": true
+        },
+        {
+          "name": "hdlutil_packet_assembler",
+          "file": "gateware/third_party/hdl-util-hdmi/packet_assembler.v",
+          "description": "From hdl-util/hdmi (Sameer Puri, MIT)",
+          "parameters": [],
+          "is_dependency": true
+        },
+        {
+          "name": "hdlutil_packet_picker",
+          "file": "gateware/third_party/hdl-util-hdmi/packet_picker.v",
+          "description": "From hdl-util/hdmi (Sameer Puri, MIT)",
+          "parameters": [],
+          "is_dependency": true
+        },
+        {
+          "name": "hdlutil_audio_clock_regeneration_packet",
+          "file": "gateware/third_party/hdl-util-hdmi/audio_clock_regeneration_packet.v",
+          "description": "From hdl-util/hdmi (Sameer Puri, MIT)",
+          "parameters": [],
+          "is_dependency": true
+        },
+        {
+          "name": "hdlutil_audio_sample_packet",
+          "file": "gateware/third_party/hdl-util-hdmi/audio_sample_packet.v",
+          "description": "From hdl-util/hdmi (Sameer Puri, MIT)",
+          "parameters": [],
+          "is_dependency": true
+        },
+        {
+          "name": "hdlutil_audio_info_frame",
+          "file": "gateware/third_party/hdl-util-hdmi/audio_info_frame.v",
+          "description": "From hdl-util/hdmi (Sameer Puri, MIT)",
+          "parameters": [],
+          "is_dependency": true
+        },
+        {
+          "name": "hdlutil_auxiliary_video_information_info_frame",
+          "file": "gateware/third_party/hdl-util-hdmi/auxiliary_video_information_info_frame.v",
+          "description": "From hdl-util/hdmi (Sameer Puri, MIT)",
+          "parameters": [],
+          "is_dependency": true
+        },
+        {
+          "name": "hdlutil_source_product_description_info_frame",
+          "file": "gateware/third_party/hdl-util-hdmi/source_product_description_info_frame.v",
+          "description": "From hdl-util/hdmi (Sameer Puri, MIT)",
+          "parameters": [],
+          "is_dependency": true
+        },
+        {
           "name": "papilio_hdmi_wb",
           "file": "gateware/papilio_hdmi_wb.v",
           "description": "Extended-tier wrapper for video_top_modular: connects with EXT_CONNECT at bus address 0x2000 (32 KB window, 0x2000-0x9FFF)",
@@ -106,6 +195,10 @@
             {
               "name": "BASE_ADDR",
               "default": "16'h2000"
+            },
+            {
+              "name": "ENABLE_AUDIO",
+              "default": "0"
             }
           ],
           "dependencies": [
@@ -123,7 +216,8 @@
             "TMDS_rPLL",
             "wb_video_testpattern",
             "wb_video_text",
-            "wb_video_framebuffer"
+            "wb_video_framebuffer",
+            "papilio_hdmi_audio"
           ],
           "ports": {
             "I_clk": "27MHz system clock",
@@ -155,6 +249,26 @@
           "offset": 0,
           "name": "VIDEO_MODE",
           "description": "Video mode select: 0=test-pattern, 1=text, 2=framebuffer"
+        },
+        {
+          "offset": 4,
+          "name": "AUDIO_CTRL",
+          "description": "ENABLE_AUDIO only. Bit 0: mute"
+        },
+        {
+          "offset": 5,
+          "name": "AUDIO_STATUS",
+          "description": "ENABLE_AUDIO only. Bit 7: built in, bit 1: sending, bit 0: muted"
+        },
+        {
+          "offset": 6,
+          "name": "AUDIO_COUNT",
+          "description": "ENABLE_AUDIO only. Stereo samples sent, 32 bits, low byte first; reading it freezes 6-13"
+        },
+        {
+          "offset": 10,
+          "name": "AUDIO_LAST",
+          "description": "ENABLE_AUDIO only. Last sample sent: left, right, 16 bits each, low byte first"
         },
         {
           "offset": 16,

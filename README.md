@@ -8,6 +8,7 @@ PlatformIO/Arduino library for HDMI 720p video output on Papilio FPGA boards via
 - **Test Patterns**: Color bars, grid, grayscale
 - **Text Mode**: 80×26 character display, 16 foreground/background colors, 8×8 VGA font, cursor control
 - **Framebuffer**: 160×120 RGB332 scaled 6× to 720p
+- **Audio over HDMI (optional)**: 16-bit stereo at 48 kHz in the same cable, `ENABLE_AUDIO = 1`; off by default
 - **Standard API**: `PapilioHdmi` facade class — or use `HDMIController` directly (backward compatible)
 - **CLI Plugin**: `hdmi` command group via `papilio_os` (`ENABLE_PAPILIO_OS`)
 - **Graphics Adapters**: Adafruit GFX, TFT_eSPI, U8g2, LVGL, LiquidCrystal-compatible APIs
@@ -113,6 +114,41 @@ Then from the serial terminal:
 > hdmi help              # All commands
 ```
 
+## Audio over HDMI
+
+Off by default: the block then sends the same DVI-style signal as before. Set `ENABLE_AUDIO` to 1 and connect a sound
+source, and the monitor gets a real HDMI signal with 16-bit stereo audio at 48 kHz:
+
+```verilog
+`EXT_CONNECT(papilio_hdmi_wb #(.BASE_ADDR(16'h2000), .ENABLE_AUDIO(1)), ext_hdmi),
+    .audio_clk(clk),          // clock of the three signals below
+    .pcm_l(pcm_l),            // signed 16-bit
+    .pcm_r(pcm_r),
+    .pcm_valid(pcm_valid),    // one clock per stereo sample
+    .O_tmds_clk_p(O_tmds_clk_p), .O_tmds_clk_n(O_tmds_clk_n),
+    .O_tmds_data_p(O_tmds_data_p), .O_tmds_data_n(O_tmds_data_n)
+);
+```
+
+**The sample rate has to be exactly 48 kHz on average, made from the 27 MHz board clock.** The monitor rebuilds the
+audio clock from the pixel clock, so samples from another crystal slowly run out of step and click. `pcm_valid` may
+jitter by a clock or two (27 MHz / 48 kHz is 562.5).
+
+`papilio_hdmi_tone.v` is a 1 kHz test source (-12 dBFS). `examples/HdmiAudioTone/` has the FPGA design and a sketch.
+
+```cpp
+if (hdmi.hasAudio()) {                       // false on gateware without audio
+    hdmi.setAudioMute(true);                 // silent samples, the monitor keeps the audio signal
+    PapilioHdmiAudioStatus s = hdmi.getAudioStatus();
+    Serial.println(s.samples);               // counts 48000 per second
+}
+```
+
+Command line: `hdmi audio` and `hdmi mute [on|off]`.
+
+The HDMI packet and TERC4 code comes from [hdl-util/hdmi](https://github.com/hdl-util/hdmi) by Sameer Puri (MIT OR
+Apache-2.0, used under MIT); see `gateware/third_party/hdl-util-hdmi/`.
+
 ## API Reference
 
 ### PapilioHdmi
@@ -133,6 +169,9 @@ Then from the serial terminal:
 | `getCursorX()` / `getCursorY()` | Get cursor position |
 | `getVideoMode()` | 0=test-pattern, 1=text, 2=framebuffer |
 | `getVideoStatus()` | Gateware version byte |
+| `hasAudio()` | `true` when the gateware was built with `ENABLE_AUDIO = 1` |
+| `setAudioMute(on)` | Send silent samples; `false` when the gateware has no audio |
+| `getAudioStatus()` | `builtIn`, `active`, `muted`, `samples`, `lastLeft`, `lastRight` |
 | `waitForFPGA(ms)` | Wait for FPGA ready (default 5000ms) |
 | `setLEDColor(grb)` | Set RGB LED (GRB format) |
 | `setLEDColorRGB(r,g,b)` | Set RGB LED (RGB format) |
@@ -164,6 +203,7 @@ HDMI_COLOR_WHITE         // 0x0F
 | Address | Register | Description |
 |---------|----------|-------------|
 | 0x0000 | VIDEO_MODE | 0=test-pattern, 1=text, 2=framebuffer |
+| 0x0004-0x000D | AUDIO_* | Mute, status, sample counter, last sample; only with `ENABLE_AUDIO = 1` (see `gateware/README.md`) |
 | 0x0010 | TP_PATTERN | 0=color bars, 1=grid, 2=grayscale |
 | 0x0011 | TP_STATUS | Gateware version |
 | 0x0020 | TEXT_CONTROL | Bit 0: clear, Bit 1: cursor enable |
@@ -204,6 +244,7 @@ See `gateware/README.md` for full file listing, register map, and constraint fil
 | Example | Description |
 |---------|-------------|
 | `examples/HdmiCLI/` | Standard CLI + API example: shared bus at 0x2000, `handle()`, tutorial |
+| `examples/HdmiAudioTone/` | 1 kHz tone over HDMI, mute and status (with its FPGA design) |
 | `examples/papilio_hdmi_example/` | Basic test patterns and RGB LED |
 | `examples/papilio_hdmi_text_example/` | Text mode demonstration |
 | `examples/gfx_demo/` | Adafruit GFX graphics |
@@ -229,6 +270,8 @@ Testbenches, one or more per video mode (they run 720p timing against the real m
 - `tb_wb_video_text.v`: mode 1, text and cursor
 - `tb_wb_video_framebuffer.v`: mode 2, RGB332 pixels scaled 6x on a frame
 - `tb_font_rom.v`: every printable ASCII character has a glyph
+- `tb_hdmi_audio.v`, `tb_hdmi_audio_480p.v`: HDMI audio; `decode_hdmi.py` decodes the TMDS words and checks them against the HDMI rules
+- `tb_hdmi_audio_off.v`: with `ENABLE_AUDIO = 0` the TMDS output is the one from before audio was added
 
 `run_all_sims.py` needs `papilio_dev_tools` next to this library. To run from the dev tools instead:
 `python run_all_sims.py --libraries papilio_wishbone_hdmi --root <folder that holds the clone>`.
@@ -245,6 +288,11 @@ See `tests/hw/README.md`.
 ```bash
 python run_all_tests.py
 ```
+
+### Hardware test, audio
+
+`tests/hw/main_hdmi_audio_test.cpp` with the FPGA design in `examples/HdmiAudioTone/fpga`; `tests/hw/check_audio.py`
+measures the recorded tone. See `tests/hw/README.md`.
 
 ## Development Guide
 

@@ -10,6 +10,7 @@ HDMI 720p video output for the Papilio RetroCade, controlled from the ESP32 over
 | Bus address | Content |
 |-------------|---------|
 | `0x2000` + `0x0000-0x000F` | Video mode register (0 = test pattern, 1 = text, 2 = framebuffer) |
+| `0x2000` + `0x0004-0x000D` | Audio registers, only with `ENABLE_AUDIO = 1` |
 | `0x2000` + `0x0010-0x001F` | Test pattern registers |
 | `0x2000` + `0x0020-0x00FF` | Text mode registers and character RAM |
 | `0x2000` + `0x0100-0x4BFF` | Framebuffer, 160 x 120 RGB332, one byte per pixel |

@@ -9,6 +9,7 @@
 - **Test patterns**: color bars, grid, grayscale
 - **Text mode**: 80×26 character display, 16 fg/bg colors, 8×8 VGA font
 - **Framebuffer**: 160×120 RGB332 scaled to 720p with 6× nearest-neighbor scaling
+- **Audio (optional)**: 48 kHz 16-bit stereo over HDMI, `ENABLE_AUDIO = 1`, default off
 - **CLI plugin**: `hdmi` command group via `papilio_os`
 
 All three video modes are selectable at runtime via a single Wishbone register.
@@ -62,6 +63,19 @@ New code should use `PapilioHdmi`. Existing code using `HDMIController` directly
 | Address | Name | Access | Default | Description |
 |---------|------|--------|---------|-------------|
 | 0x0000 | VIDEO_MODE | R/W | 0 | `0`=test-pattern, `1`=text, `2`=framebuffer |
+
+#### Audio (0x0004–0x000D, only with `ENABLE_AUDIO = 1`)
+
+| Address | Name | Access | Description |
+|---------|------|--------|-------------|
+| 0x0004 | AUDIO_CTRL | R/W | Bit 0: mute (silent samples, the link stays HDMI with audio) |
+| 0x0005 | AUDIO_STATUS | R | Bit 7: audio is built in, bit 1: samples are being sent, bit 0: muted |
+| 0x0006-0x0009 | AUDIO_COUNT | R | Stereo samples sent, 32 bits, low byte first |
+| 0x000A-0x000D | AUDIO_LAST | R | Last sample sent (after mute): left low, left high, right low, right high |
+
+Reading 0x0006 freezes 0x0006-0x000D, so read it first and the bytes belong together. Without `ENABLE_AUDIO` the
+addresses 0x0001-0x000F alias VIDEO_MODE as before: a write to 0x0004 changes the video mode, and 0x0005 reads 0-3
+(bit 7 = 0). `PapilioHdmi` checks that bit before it touches the audio registers.
 
 #### Test Pattern (0x0010–0x001F)
 
@@ -170,6 +184,8 @@ hdmi clear               - Clear screen
 hdmi color <fg> [bg]     - Set text colors (0-15)
 hdmi cursor <x> <y>      - Set cursor position (x 0-79, y 0-25)
 hdmi fb [bars|clear [c]|pixel x y c|fill x y w h c] - Framebuffer mode (160x120 RGB332)
+hdmi audio               - Audio status: samples sent, last sample, mute
+hdmi mute [on|off]       - Silent samples (needs ENABLE_AUDIO = 1 gateware)
 hdmi tutorial            - Interactive walkthrough
 hdmi help                - All commands
 ```
@@ -226,6 +242,24 @@ wb_video_testpattern u_tp (
     /* Wishbone + RGB outputs */
 );
 ```
+
+---
+
+## Audio over HDMI
+
+- Gateware: `papilio_hdmi_wb #(.BASE_ADDR(16'h2000), .ENABLE_AUDIO(1))` plus `audio_clk`, `pcm_l`, `pcm_r`, `pcm_valid`.
+  Firmware: `hasAudio()`, `setAudioMute()`, `getAudioStatus()`.
+- **48 kHz exactly on average, from the 27 MHz clock.** N/CTS are fixed. Use a fractional divider (add 48000, wrap at
+  27000000), not `/562` or `/563`: those are 0.09% off and the monitor's buffer runs dry or over.
+- `papilio_hdmi_audio.v` replaces the three `tmds_encoder.v`; it works from the incoming DE/HS/VS, so the latency of a
+  video mode does not matter. HS must rise at least 34 + 32 * NUM_PACKETS clocks before the first active pixel.
+- `third_party/hdl-util-hdmi/` is MIT code by Sameer Puri, converted to Verilog-2005 (Yosys rejects array ports, Gowin
+  rejects `.sv` in Verilog-2001 projects). Keep the headers and `NOTICE`. Module names start with `hdlutil_`.
+- **Licence trap:** do not copy from Atari800Nano `src/terc4.sv`, `src/hdmi_audio_out.sv`, `src/hdmi_out.sv` or
+  `src/tmds_encoder.sv` (CC BY-NC-SA / GPL).
+- No sound: `hdmi audio`. "not in this gateware" = `ENABLE_AUDIO` is 0; "Sending: no" = no `pcm_valid`; counter runs and
+  last sample changes = the FPGA side works, look at the monitor's input and volume.
+- After a change run `tests/sim`: `decode_hdmi.py` checks the TMDS words, `tb_hdmi_audio_off.v` guards the audio-off output.
 
 ---
 
@@ -305,9 +339,13 @@ Constraint file: `gateware/constraints/papilio_retrocade.cst`
 | `src/HDMILiquidCrystal.h` / `.cpp` | LCD-compatible text API |
 | `gateware/video_top_modular.v` | Canonical FPGA top-level |
 | `gateware/papilio_hdmi_wb.v` | Papilio bus wrapper (`EXT_CONNECT`, 0x2000) |
+| `gateware/papilio_hdmi_audio.v` | HDMI encoder with audio (`ENABLE_AUDIO = 1`) |
+| `gateware/papilio_hdmi_tone.v` | 1 kHz test tone source |
+| `gateware/third_party/hdl-util-hdmi/` | HDMI packets and TERC4 (Sameer Puri, MIT) |
 | `gateware/archive/` | Retired modules (not built) and the Gowin DVI IP |
 | `gateware/hdmi_phy_720p.v` | HDMI physical layer |
 | `gateware/constraints/papilio_retrocade.cst` | Retrocade pin assignments |
 | `tests/sim/` | Simulation testbenches (one or more per video mode) |
 | `tests/hw/` | ESP32 hardware test, reference FPGA design, screen capture script |
+| `examples/HdmiAudioTone/` | HDMI audio example with FPGA design |
 | `examples/HdmiCLI/` | Standard CLI example |

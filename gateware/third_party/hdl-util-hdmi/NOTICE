@@ -1,0 +1,16 @@
+HDMI data island and TERC4 code from hdl-util/hdmi
+https://github.com/hdl-util/hdmi, commit 517e21413d90affef34584c535e366be85a6b4cb
+Copyright (c) 2019 Sameer Puri, dual licensed MIT OR Apache-2.0.
+Used here under the MIT licence, see LICENSE-MIT.
+
+Files taken (upstream src/<name>.sv -> <name>.v):
+  tmds_channel, packet_assembler, packet_picker, audio_clock_regeneration_packet, audio_sample_packet,
+  audio_info_frame, auxiliary_video_information_info_frame, source_product_description_info_frame
+
+Changes by Papilio Labs:
+  - Converted from SystemVerilog to Verilog-2005. Yosys rejects the array ports of all files except tmds_channel, and
+    Gowin EDA rejects all of them in a Verilog-2001 project (platform-gowin compiles every file under gateware/).
+  - Module names start with hdlutil_, so a design that brings its own copy of hdl-util/hdmi still builds.
+  - audio_clock_regeneration_packet sends fixed N and CTS; packet_picker takes sample strobes in the pixel clock domain
+    and has a pick and a load step. Each file header lists its own changes.
+Not taken: hdmi.sv and serializer.sv (papilio_wishbone_hdmi has its own timing generator and PHY).

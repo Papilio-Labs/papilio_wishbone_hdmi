@@ -23,6 +23,8 @@
 //   hdmi clear               - Clear screen in text mode
 //   hdmi color <fg> [bg]     - Set text colors (0-15)
 //   hdmi cursor <x> <y>      - Set cursor position
+//   hdmi audio               - Audio status (samples sent, last sample, mute)
+//   hdmi mute [on|off]       - Mute or unmute the HDMI audio
 
 class PapilioHdmiOS {
 public:
@@ -42,6 +44,8 @@ private:
     static void handleColor(int argc, char** argv);
     static void handleCursor(int argc, char** argv);
     static void handleFb(int argc, char** argv);
+    static void handleAudio(int argc, char** argv);
+    static void handleMute(int argc, char** argv);
 
     static PapilioHdmiOS* _instance;
 };

@@ -30,3 +30,12 @@ Open the serial monitor at 115200 baud.
 ```
 python capture_modes.py COM10 <out folder> <obsshot.mjs> <obs .env file>
 ```
+
+## Audio test
+
+1. FPGA: `examples/HdmiAudioTone/fpga` (HDMI with audio, 1 kHz tone), loaded into SRAM.
+2. ESP32: `pio run -e esp32_audio`. It checks the built-in flag, the sample rate (48000 per second), the tone's peak and mute, prints
+   `RESULT:`, then switches between tone and silence every 8 seconds (`AUDIO:tone`, `AUDIO:mute`).
+   `-e esp32_audio_cli` runs the command line instead (`hdmi audio`, `hdmi mute on`).
+3. Record the HDMI sound with a capture device and run `python check_audio.py <recording.wav>`: it reports frequency and
+   level per second and fails when the tone is not 1 kHz.
