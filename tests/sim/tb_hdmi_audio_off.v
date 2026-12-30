@@ -1,5 +1,5 @@
 `timescale 1ps/1ps
-// ENABLE_AUDIO = 0 (the default) must give the TMDS words of the release before audio was added. The testbench hashes
+// ENABLE_AUDIO = 0 with HDMI_MODE = 0 (the DVI stream) must give the TMDS words of the release before audio was added. The testbench hashes
 // every 30-bit word of a run through all three modes; GOLDEN is the hash of the same run on v0.2.1 + PR #4/#5 (d945473).
 // The audio ports stay unconnected on purpose, like in existing designs.
 module tb_hdmi_audio_off;
@@ -7,7 +7,7 @@ module tb_hdmi_audio_off;
   reg clk=0; always #18518.5 clk=~clk;
   reg rst=1;
   reg [15:0] adr=0; reg [31:0] dat=0; reg we=0, stb=0, cyc=0; wire ack; wire [31:0] rd;
-  papilio_hdmi_wb dut(.clk(clk),.rst(rst),.wb_adr_i(adr),.wb_dat_i(dat),.wb_dat_o(rd),.wb_sel_i(4'hF),
+  papilio_hdmi_wb #(.HDMI_MODE(0)) dut(.clk(clk),.rst(rst),.wb_adr_i(adr),.wb_dat_i(dat),.wb_dat_o(rd),.wb_sel_i(4'hF),
     .wb_we_i(we),.wb_cyc_i(cyc),.wb_stb_i(stb),.wb_ack_o(ack),
     .O_tmds_clk_p(),.O_tmds_clk_n(),.O_tmds_data_p(),.O_tmds_data_n());
 

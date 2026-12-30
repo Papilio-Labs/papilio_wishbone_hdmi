@@ -22,6 +22,9 @@
 //   BASE_ADDR  – main-bus address of this peripheral (default 0x2000)
 //                Subtracted from wb_adr_i to give video_top_modular's
 //                internal 0x0000-based address space.
+//   HDMI_MODE  – 1 (default): the stream is HDMI (AVI InfoFrame in data islands) even without audio. 0: plain DVI,
+//                the stream of v0.3.0 and earlier with ENABLE_AUDIO = 0. Capture devices locked onto DVI on only a
+//                few loads in the board test, HDMI every time. Only matters with ENABLE_AUDIO = 0.
 //   ENABLE_AUDIO – 0 (default): picture only, the audio ports may stay unconnected.
 //                  1: HDMI with 16-bit stereo audio at 48 kHz. Connect audio_clk, pcm_l, pcm_r and pcm_valid
 //                  (one clock per stereo sample; exactly 48 kHz on average, derived from the 27 MHz clock):
@@ -34,7 +37,8 @@
 
 module papilio_hdmi_wb #(
     parameter [15:0] BASE_ADDR = 16'h2000,
-    parameter        ENABLE_AUDIO = 0
+    parameter        ENABLE_AUDIO = 0,
+    parameter        HDMI_MODE = 1
 ) (
     // Standard Papilio Wishbone interface (matches EXT_CONNECT macro)
     input  wire        clk,
@@ -90,7 +94,7 @@ module papilio_hdmi_wb #(
     // -------------------------------------------------------------------------
     // video_top_modular instantiation
     // -------------------------------------------------------------------------
-    video_top_modular #(.ENABLE_AUDIO(ENABLE_AUDIO)) u_video (
+    video_top_modular #(.ENABLE_AUDIO(ENABLE_AUDIO), .HDMI_MODE(HDMI_MODE)) u_video (
         .I_clk        (clk),
         .I_rst_n      (~rst),          // active-low reset
         .I_wb_clk     (clk),

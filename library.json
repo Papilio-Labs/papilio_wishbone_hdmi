@@ -1,6 +1,6 @@
 {
   "name": "papilio_wishbone_hdmi",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "keywords": [
     "hdmi",
     "video",
@@ -199,6 +199,10 @@
             {
               "name": "ENABLE_AUDIO",
               "default": "0"
+            },
+            {
+              "name": "HDMI_MODE",
+              "default": "1"
             }
           ],
           "dependencies": [

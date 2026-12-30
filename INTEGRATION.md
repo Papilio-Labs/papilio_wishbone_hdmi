@@ -107,6 +107,10 @@ add library constraint files for you). For the Gowin toolchain put all pins of t
 EDA reads only one of several and places the other pins anywhere, without an error (no picture). The design needs a 27 MHz `clk_27mhz` and produces the 74.25 MHz pixel clock
 and 371.25 MHz TMDS bit clock with the PLL (`TMDS_rPLL.v`).
 
+Open-source flow: the pins must say `IO_TYPE=LVCMOS33D` (as `papilio_retrocade.cst` does) and the build needs
+platform-gowin 1.4.0 or later, which packs those outputs the way Gowin EDA does. Older versions build, but the board
+shows no picture. Check the picture on the board after every open-source build.
+
 `tests/hw/fpga` (project sources in `tests/hw/fpga/fpga/`) is a complete reference design (register block in slot 0 plus HDMI), buildable with the open-source
 flow (`pio run -e fpga_oss`) and with Gowin EDA (`pio run -e fpga_gowin`).
 

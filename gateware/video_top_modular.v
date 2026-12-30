@@ -16,8 +16,10 @@
 module video_top_modular
 #(
     // 1 = HDMI with audio from the I_pcm_* ports (papilio_hdmi_audio.v) and the audio registers at 0x0004-0x000D.
-    // 0 = picture only (DVI), as before: the audio ports are ignored.
-    parameter ENABLE_AUDIO = 0
+    // 0 = picture only: the audio ports are ignored.
+    parameter ENABLE_AUDIO = 0,
+    // With ENABLE_AUDIO = 0: 1 (default) = plain HDMI stream, 0 = DVI. See hdmi_phy_720p.v.
+    parameter HDMI_MODE = 1
 )
 (
     // System
@@ -96,7 +98,7 @@ wire        audio_mute;
 wire        audio_toggle_px, audio_active_px, audio_muted_px;
 wire [31:0] audio_samples_px, audio_last_px;
 
-hdmi_phy_720p #(.ENABLE_AUDIO(ENABLE_AUDIO)) u_hdmi_phy
+hdmi_phy_720p #(.ENABLE_AUDIO(ENABLE_AUDIO), .HDMI_MODE(HDMI_MODE)) u_hdmi_phy
 (
     .I_clk          (I_clk          ),
     .I_rst_n        (I_rst_n        ),
