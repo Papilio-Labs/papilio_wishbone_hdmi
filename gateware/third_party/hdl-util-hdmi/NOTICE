@@ -12,5 +12,5 @@ Changes by Papilio Labs:
     Gowin EDA rejects all of them in a Verilog-2001 project (platform-gowin compiles every file under gateware/).
   - Module names start with hdlutil_, so a design that brings its own copy of hdl-util/hdmi still builds.
   - audio_clock_regeneration_packet sends fixed N and CTS; packet_picker takes sample strobes in the pixel clock domain
-    and has a pick and a load step. Each file header lists its own changes.
+    has a pick and a load step, and sends full-range RGB in the AVI InfoFrame. Each file header lists its own changes.
 Not taken: hdmi.sv and serializer.sv (papilio_wishbone_hdmi has its own timing generator and PHY).

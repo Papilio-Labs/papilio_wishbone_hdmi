@@ -77,10 +77,20 @@ module papilio_hdmi_audio #(
     // Audio samples and mute into the pixel clock domain
     // ------------------------------------------------------------------------------------------------------------
     // The sample is held in the audio domain and a toggle crosses; the held value is stable when the edge arrives.
-    reg [31:0] pcm_hold   = 32'd0;
-    reg        pcm_toggle = 1'b0;
-    always @(posedge audio_clk)
-        if (pcm_valid) begin
+    // Both sides start from 0 after a reset, or an old sample would cross without a new pcm_valid.
+    reg [1:0]  audio_rst_sync = 2'b11;
+    always @(posedge audio_clk or posedge rst)
+        if (rst) audio_rst_sync <= 2'b11;
+        else     audio_rst_sync <= {audio_rst_sync[0], 1'b0};
+    wire       audio_rst = audio_rst_sync[1];
+
+    reg [31:0] pcm_hold;
+    reg        pcm_toggle;
+    always @(posedge audio_clk or posedge audio_rst)
+        if (audio_rst) begin
+            pcm_hold   <= 32'd0;
+            pcm_toggle <= 1'b0;
+        end else if (pcm_valid) begin
             pcm_hold   <= {pcm_r, pcm_l};
             pcm_toggle <= ~pcm_toggle;
         end

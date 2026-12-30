@@ -169,7 +169,7 @@ hdmi.clearScreen();
 hdmi.writeString("Hello!");
 ```
 
-### CLI Commands (when ENABLE_PAPILIO_OS is a build flag, papilio_os >= 0.3.0)
+### CLI Commands (when ENABLE_PAPILIO_OS is a build flag, papilio_os >= 0.4.0)
 
 The plugin may be a global (`PapilioHdmiOS hdmiOs(&hdmi);`). Call `PapilioOS.handle()` from `loop()`. Commands carry argument specs and read-only flags (`hdmi status` and `hdmi help` are read-only), so `PapilioOS.execute()` / `describeJson()` can drive them from code. `hdmi tutorial` is non-blocking.
 

@@ -89,7 +89,7 @@ ports may stay unconnected and the logic is the same as before.
 - Input: signed 16-bit `pcm_l`, `pcm_r` with one `pcm_valid` clock per sample in the `audio_clk` domain, exactly 48 kHz on
   average and derived from the same crystal as the pixel clock (N = 6144 and CTS = 74250 are fixed).
 - Per line one data island of 4 packets (720p has room for 7 after HSYNC): audio samples, clock regeneration (1000 per
-  second), and per field the AVI (VIC 4, RGB, IT content), audio (2 channels) and SPD ("Papilio", "Retrocade") InfoFrames.
+  second), and per field the AVI (VIC 4, full-range RGB, IT content), audio (2 channels) and SPD ("Papilio", "Retrocade") InfoFrames.
 - 480p at 27 MHz: `papilio_hdmi_audio #(.VIDEO_ID_CODE(3), .ACR_CTS(27000), .NUM_PACKETS(2), .SYNC_ACTIVE_LOW(1))`. It is
   simulated, but this library has no 480p PHY.
 - The picture leaves the encoder 13 pixel clocks later than without audio, on all channels alike.

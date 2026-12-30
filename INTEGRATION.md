@@ -72,7 +72,7 @@ text mode and single `setPixel()` writes work in either setup.
 
 ```ini
 build_flags = -DENABLE_PAPILIO_OS      ; must be a build flag, not a #define in the sketch
-lib_deps    = https://github.com/Papilio-Labs/papilio_os.git#v0.3.0
+lib_deps    = https://github.com/Papilio-Labs/papilio_os.git#v0.4.0
 ```
 
 ```cpp

@@ -82,7 +82,7 @@ void setup() {
 
 ## Quick Start — CLI Interface
 
-Add `-DENABLE_PAPILIO_OS` to your **build flags** (a `#define` in the sketch is not enough: the plugin code is compiled in the library) and `papilio_os` `>=0.3.0` to `lib_deps`:
+Add `-DENABLE_PAPILIO_OS` to your **build flags** (a `#define` in the sketch is not enough: the plugin code is compiled in the library) and `papilio_os` `>=0.4.0` to `lib_deps`:
 
 ```cpp
 #include <PapilioHdmi.h>
@@ -271,6 +271,7 @@ Testbenches, one or more per video mode (they run 720p timing against the real m
 - `tb_wb_video_framebuffer.v`: mode 2, RGB332 pixels scaled 6x on a frame
 - `tb_font_rom.v`: every printable ASCII character has a glyph
 - `tb_hdmi_audio.v`, `tb_hdmi_audio_480p.v`: HDMI audio; `decode_hdmi.py` decodes the TMDS words and checks them against the HDMI rules
+- `tb_hdmi_audio_reset.v`: no stale sample after a reset
 - `tb_hdmi_audio_off.v`: with `ENABLE_AUDIO = 0` the TMDS output is the one from before audio was added
 
 `run_all_sims.py` needs `papilio_dev_tools` next to this library. To run from the dev tools instead:

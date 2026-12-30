@@ -9,6 +9,7 @@
 //   - ACR packets have fixed N and CTS and are sent every CTS pixel clocks;
 //   - 'pick' chooses the next packet and 'load' moves it to the output registers, which keeps the long path from the
 //     packet type to the output out of the BCH/TERC4 logic;
+//   - the AVI InfoFrame says full-range RGB (RGB_QUANTIZATION_RANGE);
 //   - NULL packets are all 0 instead of X; status outputs were added.
 // The priority is upstream's: ACR, audio samples, audio InfoFrame, AVI, SPD, NULL.
 
@@ -17,6 +18,7 @@ module hdlutil_packet_picker
     parameter [6:0] VIDEO_ID_CODE = 7'd4,
     parameter [0:0] IT_CONTENT = 1'b1,
     parameter [1:0] PICTURE_ASPECT_RATIO = 2'b10,    // 01 = 4:3, 10 = 16:9
+    parameter [1:0] RGB_QUANTIZATION_RANGE = 2'b10,  // 10 = full range, 0-255 (00 would mean limited range for CE formats)
     parameter [3:0] SAMPLING_FREQUENCY = 4'b0010,    // IEC 60958-3 code, 0010 = 48 kHz
     parameter [3:0] WORD_LENGTH = 4'b0010,           // IEC 60958-3 code, 0010 = 16 bits
     parameter [19:0] N = 20'd6144,
@@ -82,7 +84,7 @@ hdlutil_audio_sample_packet #(.SAMPLING_FREQUENCY(SAMPLING_FREQUENCY), .WORD_LEN
     .audio_sample_word(audio_sample_word), .audio_sample_word_present(4'b1111),
     .header(audio_header), .sub(audio_sub));
 
-hdlutil_auxiliary_video_information_info_frame #(.VIDEO_ID_CODE(VIDEO_ID_CODE), .IT_CONTENT(IT_CONTENT), .PICTURE_ASPECT_RATIO(PICTURE_ASPECT_RATIO))
+hdlutil_auxiliary_video_information_info_frame #(.VIDEO_ID_CODE(VIDEO_ID_CODE), .IT_CONTENT(IT_CONTENT), .PICTURE_ASPECT_RATIO(PICTURE_ASPECT_RATIO), .RGB_QUANTIZATION_RANGE(RGB_QUANTIZATION_RANGE))
     auxiliary_video_information_info_frame (.header(avi_header), .sub(avi_sub));
 
 hdlutil_source_product_description_info_frame #(.VENDOR_NAME(VENDOR_NAME), .PRODUCT_DESCRIPTION(PRODUCT_DESCRIPTION), .SOURCE_DEVICE_INFORMATION(SOURCE_DEVICE_INFORMATION))

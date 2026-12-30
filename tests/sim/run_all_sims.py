@@ -60,6 +60,7 @@ TESTBENCH_SOURCES = {
     "tb_hdmi_audio.v": HDMI_SOURCES,
     "tb_hdmi_audio_480p.v": HDMI_SOURCES,
     "tb_hdmi_audio_off.v": HDMI_SOURCES,
+    "tb_hdmi_audio_reset.v": HDMI_SOURCES,
     "tb_font_rom.v": [
         str(GATEWARE_DIR / "char_ram_8x8.v"),
     ],

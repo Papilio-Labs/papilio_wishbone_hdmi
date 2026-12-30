@@ -227,7 +227,7 @@ def check_packets(packets, mode, muted_tail, total):
                 samples.append(tuple(signed))
         elif kind == 0x82:
             infoframe("AVI InfoFrame", pos, header, body, 13, 2)
-            if (body[1] >> 5) & 3 or body[4] != vic or not body[3] & 0x80 or body[5] & 0x3F:
+            if (body[1] >> 5) & 3 or body[4] != vic or body[3] != 0x88 or body[5] & 0x3F:
                 err(f"AVI InfoFrame at {pos}: {body[:14].hex()}")
         elif kind == 0x83:
             infoframe("SPD InfoFrame", pos, header, body, 25, 1)
@@ -289,6 +289,8 @@ def check_packets(packets, mode, muted_tail, total):
 
 def check_picture(px, videos, mode, off):
     (width, height) = MODES[mode][2]
+    if len(videos) < height:
+        err(f"{len(videos)} active lines, want at least one field ({height})")
     if any(e - s != width for s, e in videos[1:]):
         err(f"active line lengths {sorted({e - s for s, e in videos})}, want {width}")
     if off is None:
