@@ -10,12 +10,6 @@
 #define HDMI_SPI_CMD_WRITE8  0x01
 #define HDMI_SPI_CMD_BURST_WRITE8 0x09
 
-// 8-bit Wishbone Register Addresses - RGB LED (0x8100-0x810F)
-#define REG_LED_GREEN  0x8100
-#define REG_LED_RED    0x8101
-#define REG_LED_BLUE   0x8102
-#define REG_LED_CTRL   0x8103
-
 // Video mode control register (0x0000-0x000F)
 #define REG_VIDEO_MODE      0x0000
 
@@ -89,10 +83,6 @@ public:
 
   void begin();
   bool waitForFPGA(unsigned long timeoutMs = 5000);
-
-  void setLEDColor(uint32_t color);
-  void setLEDColorRGB(uint8_t red, uint8_t green, uint8_t blue);
-  bool isLEDBusy();
 
   void setVideoPattern(uint8_t pattern);
   uint8_t getVideoPattern();

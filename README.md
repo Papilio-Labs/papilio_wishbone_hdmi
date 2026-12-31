@@ -21,7 +21,7 @@ PlatformIO/Arduino library for HDMI 720p video output on Papilio FPGA boards via
 
 ## Where it sits on the bus
 
-The HDMI peripheral is an **extended tier** device at `0x2000` with a 32 KB window (`0x2000-0x9FFF`). SDRAM and DDR3 use the large tier (`0x01_0000` and up), so there is no overlap, and `0xA000-0xFFFF` stays free for another extended-tier peripheral. See `INTEGRATION.md`.
+The HDMI peripheral is an **extended tier** device at `0x2000` with a 32 KB window (`0x2000-0x9FFF`). The bus addresses `0x0000-0xFFFF` only, so other extended-tier peripherals go above it: DDR3 defaults to `0xA000-0xB0FF` and SDRAM to `0xC000-0xC4FF`, with `0xB100-0xBFFF` and `0xC500-0xFFFF` still free (use `EXT_SLOT_CONNECT` and the ext router). See `INTEGRATION.md`.
 
 ## Installation
 
@@ -173,8 +173,6 @@ Apache-2.0, used under MIT); see `gateware/third_party/hdl-util-hdmi/`.
 | `setAudioMute(on)` | Send silent samples; `false` when the gateware has no audio |
 | `getAudioStatus()` | `builtIn`, `active`, `muted`, `samples`, `lastLeft`, `lastRight` |
 | `waitForFPGA(ms)` | Wait for FPGA ready (default 5000ms) |
-| `setLEDColor(grb)` | Set RGB LED (GRB format) |
-| `setLEDColorRGB(r,g,b)` | Set RGB LED (RGB format) |
 | `controller()` | Access underlying `HDMIController*` |
 
 ### Text Color Constants

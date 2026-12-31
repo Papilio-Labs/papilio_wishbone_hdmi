@@ -18,7 +18,7 @@ HDMI 720p video output for the Papilio RetroCade, controlled from the ESP32 over
 `papilio_hdmi_wb` enforces the window: a request anywhere else in the extended tier gets an acknowledge and reads 0, and never reaches the video core (so it cannot alias into the framebuffer).
 
 So the window is **0x2000-0x9FFF** (`0x0100-0x4BFF` of it carries the framebuffer; the rest of the 32 KB decode is unused).
-The SDRAM and DDR3 controllers use the *large* tier (`0x01_0000` and up), so they cannot overlap this window.
+The bus addresses `0x0000-0xFFFF`, so other extended-tier peripherals sit above this window: DDR3 at `0xA000` (to `0xB0FF`) and SDRAM at `0xC000` (to `0xC4FF`) by default.
 Everything from `0xA000` to `0xFFFF` stays free for another extended-tier peripheral behind `pwb_wb_ext_router`
 (for example `wb_bram` at `0xA000`).
 

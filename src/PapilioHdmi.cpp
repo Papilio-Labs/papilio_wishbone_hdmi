@@ -158,14 +158,3 @@ PapilioHdmiAudioStatus PapilioHdmi::getAudioStatus() {
     return s;
 }
 
-// ---------------------------------------------------------------------------
-// RGB LED helpers
-// ---------------------------------------------------------------------------
-
-void PapilioHdmi::setLEDColor(uint32_t color) {
-    if (_ctrl) _ctrl->setLEDColor(color);
-}
-
-void PapilioHdmi::setLEDColorRGB(uint8_t red, uint8_t green, uint8_t blue) {
-    if (_ctrl) _ctrl->setLEDColorRGB(red, green, blue);
-}

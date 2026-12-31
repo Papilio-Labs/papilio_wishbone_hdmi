@@ -22,7 +22,7 @@
 // For backward compatibility, HDMIController is still available directly.
 
 // Where papilio_hdmi_wb sits on the shared bus (extended tier).
-// The window is 32 KB: 0x2000-0x9FFF. The large tier (SDRAM/DDR, 0x01_0000 and up) is not touched.
+// The window is 32 KB: 0x2000-0x9FFF. DDR3 (0xA000) and SDRAM (0xC000) default above it.
 #define PAPILIO_HDMI_BASE_ADDR 0x2000
 
 // Audio registers (gateware built with ENABLE_AUDIO = 1; offsets in the HDMI window)
@@ -143,12 +143,6 @@ public:
 
     // Sample counter, last sample and flags, all from the same moment
     PapilioHdmiAudioStatus getAudioStatus();
-
-    // -------------------------------------------------------------------------
-    // RGB LED helpers (also exposed on HDMIController for convenience)
-    // -------------------------------------------------------------------------
-    void setLEDColor(uint32_t color);
-    void setLEDColorRGB(uint8_t red, uint8_t green, uint8_t blue);
 
     // -------------------------------------------------------------------------
     // Access to underlying controller (for advanced use)

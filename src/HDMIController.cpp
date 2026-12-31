@@ -69,28 +69,6 @@ bool HDMIController::waitForFPGA(unsigned long timeoutMs) {
   return false;
 }
 
-void HDMIController::setLEDColor(uint32_t color) {
-  uint8_t g = (color >> 16) & 0xFF;
-  uint8_t r = (color >> 8) & 0xFF;
-  uint8_t b = color & 0xFF;
-
-  wishboneWrite8(REG_LED_GREEN, g);
-  wishboneWrite8(REG_LED_RED, r);
-  wishboneWrite8(REG_LED_BLUE, b);
-
-  delay(100);
-}
-
-void HDMIController::setLEDColorRGB(uint8_t red, uint8_t green, uint8_t blue) {
-  uint32_t color = ((uint32_t)green << 16) | ((uint32_t)red << 8) | blue;
-  setLEDColor(color);
-}
-
-bool HDMIController::isLEDBusy() {
-  uint8_t status = wishboneRead8(REG_LED_CTRL);
-  return (status & 0x01) != 0;
-}
-
 void HDMIController::setVideoPattern(uint8_t pattern) {
   wishboneWrite8(REG_VIDEO_PATTERN, pattern);
 }

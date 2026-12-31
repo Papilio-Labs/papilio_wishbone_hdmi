@@ -24,7 +24,7 @@ All three video modes are selectable at runtime via a single Wishbone register.
 ESP32 (SPI, GPIO 1-4) -> WishboneSPI -> pwb_wb_system -> EXT_CONNECT papilio_hdmi_wb (0x2000, 32 KB) -> [video_top_modular] -> HDMI TMDS output
 ```
 
-Bus placement: extended tier, `BASE_ADDR` 0x2000, window 0x2000-0x9FFF. SDRAM/DDR3 are large tier (0x01_0000 and up), so no overlap; 0xA000-0xFFFF is free for another extended-tier peripheral (use `EXT_SLOT_CONNECT` and the ext router). Firmware: `PapilioHdmi hdmi(PAPILIO_HDMI_BASE_ADDR);` after `wishboneInit()`. SPI pins are GPIO 1 (CLK), 2 (MOSI), 3 (CS), 4 (MISO); never 10-13.
+Bus placement: extended tier, `BASE_ADDR` 0x2000, window 0x2000-0x9FFF. DDR3 (default 0xA000-0xB0FF) and SDRAM (default 0xC000-0xC4FF) sit above it; the bus addresses 0x0000-0xFFFF only, so there is no large tier; other extended-tier peripherals use the remaining space (use `EXT_SLOT_CONNECT` and the ext router). Firmware: `PapilioHdmi hdmi(PAPILIO_HDMI_BASE_ADDR);` after `wishboneInit()`. SPI pins are GPIO 1 (CLK), 2 (MOSI), 3 (CS), 4 (MISO); never 10-13.
 Copy `gateware/constraints/papilio_retrocade.cst` into the project (library constraints are not added automatically).
 
 The canonical top-level is `video_top_modular.v`. It uses:
@@ -106,15 +106,6 @@ addresses 0x0001-0x000F alias VIDEO_MODE as before: a write to 0x0004 changes th
 | Address | Description |
 |---------|-------------|
 | 0x0100 + y*160 + x | Pixel at (x, y); format: RGB332 `[7:5]=R, [4:2]=G, [1:0]=B` |
-
-#### RGB LED (0x8100–0x8103, via HDMIController)
-
-| Address | Name | Access | Description |
-|---------|------|--------|-------------|
-| 0x8100 | REG_LED_GREEN | W | Green component (0–255) |
-| 0x8101 | REG_LED_RED | W | Red component (0–255) |
-| 0x8102 | REG_LED_BLUE | W | Blue component (0–255) |
-| 0x8103 | REG_LED_CTRL | R | Bit 0: busy |
 
 ---
 
