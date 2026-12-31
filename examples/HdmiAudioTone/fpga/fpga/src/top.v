@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // FPGA design for the HdmiAudioTone example: HDMI picture with a 1 kHz test tone in the HDMI audio.
 //   slot 0 (0x0000)        wb_register_block (bridge sanity check)
 //   extended tier (0x2000) papilio_hdmi_wb with ENABLE_AUDIO = 1, 32 KB window 0x2000-0x9FFF

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // text_ram_dp.v
 // Inferable true-dual-port RAM for the text-mode character / attribute stores.
 //

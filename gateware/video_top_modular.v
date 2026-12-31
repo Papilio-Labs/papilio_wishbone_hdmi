@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // ==============================================================================
 // video_top_modular.v - Example modular HDMI video system integration
 // ==============================================================================

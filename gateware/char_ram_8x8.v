@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // char_ram_8x8.v
 // Character RAM and ROM font for the 80x26 text mode (8x8 glyphs drawn at 16x16 on 720p)
 // Port for video scan (read-only) and Wishbone interface (read/write)

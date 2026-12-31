@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // papilio_hdmi_wb.v — Standard Wishbone wrapper for video_top_modular
 //
 // Adapts video_top_modular to the standard Papilio Wishbone peripheral
